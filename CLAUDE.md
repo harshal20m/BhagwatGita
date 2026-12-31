@@ -52,5 +52,5 @@ Chapter and Verse have a dark top in every theme; `GitaApp` in `MainActivity.kt`
 - Sheets and dialogs take their language from the activity, not from `LocalContext`; `useLanguage` in `MainActivity.kt` sets it.
 - Bookmarks and progress belong to the user. `core/di/AppModules.kt` still has `fallbackToDestructiveMigration()`, which
   would erase them: before raising the database version, write a real migration and remove that line.
-- Releases: `docs/RELEASING.md`. The owner signs with the key of 2.2.0 (`tools/sign-release.cmd`); Claude never handles the password.
+- Releases: `docs/RELEASING.md`. The owner signs with the key of 2.3.0, never the older one of 2.2.0 (`tools/sign-release.cmd`); Claude never handles the password.
 - `settings.gradle.kts` pins R8 8.5.51, because the one in Android Gradle plugin 8.5.2 fails release builds at random.
