@@ -2,7 +2,7 @@
 
 # Bhagavad Gita · भगवद गीता
 
-All 701 verses of the Bhagavad Gita in **Hindi and English**, on your phone and fully offline. Read verse by verse with word meanings and explanations, or recite only the shlokas from a book that turns its pages.
+All 701 verses of the Bhagavad Gita in **Hindi and English**, on your phone. Reading works fully offline. Read verse by verse with word meanings and explanations, or recite only the shlokas from a book that turns its pages.
 
 **[⬇ Download the latest APK](https://github.com/harshal20m/BhagwatGita/releases/latest)** · Android 8.0 or newer · free, no account
 
@@ -52,7 +52,7 @@ Choose logo and widgets in the app under **Profile → Home screen**.
 - **Life indicator**: your days, months and years as dots
 - **Rashi** from your birth details or your name
 
-Everything stays on your phone.
+Your bookmarks, progress and profile stay on your phone. The app uses the internet only for updates: about once a day it asks GitHub for a newer version, and it downloads one only when you tap Update.
 
 ---
 

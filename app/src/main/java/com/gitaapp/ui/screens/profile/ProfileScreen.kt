@@ -36,16 +36,21 @@ import com.gitaapp.BuildConfig
 import com.gitaapp.R
 import com.gitaapp.data.model.*
 import com.gitaapp.ui.components.*
+import com.gitaapp.ui.screens.update.UpdateCard
+import com.gitaapp.ui.screens.update.UpdateCheck
+import com.gitaapp.ui.screens.update.UpdateViewModel
 import com.gitaapp.ui.theme.Ink
 import com.gitaapp.ui.theme.LocalScene
 import com.gitaapp.ui.theme.sceneFor
+import com.gitaapp.update.UpdateState
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
+fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel(), updates: UpdateViewModel = hiltViewModel()) {
+    val update by updates.state.collectAsStateWithLifecycle()
     val loaded by viewModel.uiState.collectAsStateWithLifecycle()
     val state   = loaded ?: return
     val prefs   = state.prefs
@@ -127,7 +132,8 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
         }
 
         item { SectionTitle(stringResource(R.string.section_about)) }
-        item { AboutCard() }
+        if (update.update != null) item { UpdateCard(update, updates.updater, isHindi) }
+        item { AboutCard(update, updates.updater::checkNow) }
     }
 
     if (editing) EditProfileDialog(profile, { editing = false }) { name, d, m, y ->
@@ -350,7 +356,7 @@ private fun ReminderCard(prefs: ReadingPreferences, onToggle: (Boolean) -> Unit,
 }
 
 @Composable
-private fun AboutCard() {
+private fun AboutCard(update: UpdateState, onCheck: () -> Unit) {
     GitaCard {
         Column(Modifier.fillMaxWidth().padding(20.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
             Text(stringResource(R.string.app_name_sanskrit), style = MaterialTheme.typography.titleLarge,
@@ -360,6 +366,7 @@ private fun AboutCard() {
                 Text(stringResource(it, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
+            if (update.update == null) UpdateCheck(update.step, onCheck)
         }
     }
 }

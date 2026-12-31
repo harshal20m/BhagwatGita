@@ -62,6 +62,8 @@ import com.gitaapp.data.model.Verse
 import com.gitaapp.data.model.cleanSanskrit
 import com.gitaapp.data.model.cleanTranslation
 import com.gitaapp.ui.components.*
+import com.gitaapp.ui.screens.update.UpdateCard
+import com.gitaapp.ui.screens.update.UpdateViewModel
 import com.gitaapp.ui.theme.Ink
 import com.gitaapp.ui.theme.LocalScene
 import com.gitaapp.ui.theme.tileColor
@@ -76,11 +78,14 @@ fun HomeScreen(
     onVerseClick: (Int, Int) -> Unit,
     onSavedClick: () -> Unit,
     onReciteClick: () -> Unit,
-    viewModel: HomeViewModel = hiltViewModel()
+    viewModel: HomeViewModel = hiltViewModel(),
+    updates: UpdateViewModel = hiltViewModel()
 ) {
+    val update        by updates.state.collectAsStateWithLifecycle()
     val uiState       by viewModel.uiState.collectAsStateWithLifecycle()
     val verseOfTheDay by viewModel.verseOfTheDay.collectAsStateWithLifecycle()
     val isHindi   = uiState.language == AppLanguage.HINDI
+    val hasUpdate = update.update != null && !update.isPutOff
     val chapters  = (uiState.chaptersState as? ChaptersState.Success)?.chapters.orEmpty()
     val last      = uiState.lastReadProgress
     val current   = chapters.firstOrNull { it.number == (last?.chapterNumber ?: 1) }
@@ -96,6 +101,9 @@ fun HomeScreen(
                     }
                 }
             }
+            if (hasUpdate) item(key = "update") {
+                UpdateCard(update, updates.updater, isHindi, Side.padding(top = 14.dp), onLater = updates.updater::putOff)
+            }
             if (chapters.isNotEmpty()) {
                 item(key = "streak") { StreakCard(uiState.streak, uiState.week, Side.padding(top = 14.dp)) }
                 item(key = "tiles") {
@@ -103,7 +111,8 @@ fun HomeScreen(
                         NumberTile("${(uiState.overallProgress * 100).toInt()}%", stringResource(R.string.home_gita_read),
                             Icons.Default.WbSunny, tileColor(0), Modifier.weight(1f)) {
                             // The path starts after the last item above it.
-                            scope.launch { listState.animateScrollToItem(if (verseOfTheDay == null) 4 else 5) }
+                            val above = listOf(true, hasUpdate, true, true, true, verseOfTheDay != null).count { it }
+                            scope.launch { listState.animateScrollToItem(above) }
                         }
                         NumberTile("${uiState.savedCount}", stringResource(R.string.nav_saved),
                             Icons.Default.Bookmark, tileColor(1), Modifier.weight(1f), onSavedClick)

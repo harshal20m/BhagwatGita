@@ -18,10 +18,14 @@ Android Studio's Build > Generate Signed App works too and writes `app/release/a
 
 Instead of step 4 the owner can also keep `~/.keystores/bhagwatgita/signing.properties` (`storeFile`, `storePassword`, `keyAlias`,
 `keyPassword`); Gradle then signs by itself. Never print, copy or commit the key or its passwords.
-For the Play Store use `bundleRelease`, and first clear the rights to the Hindi texts (`app/licenses/hindi-content.md`).
+From 2.3.2 on the app finds updates itself (`update/AppUpdater.kt`): it reads GitHub's latest release, so the tag must be
+`v<version>`, the APK must be attached, and the "- " points of the notes, in English and Hindi, are what people see in the app.
+
+For the Play Store use `bundleRelease`, remove the updater with its `REQUEST_INSTALL_PACKAGES` permission, and first clear the rights to the Hindi texts (`app/licenses/hindi-content.md`).
 
 | Version | Code | Date | Where |
 |---|---|---|---|
 | 2.2.0 | 1 | 2026-04-17 | GitHub |
 | 2.3.0 | 2 | 2026-12-31 | GitHub, new key |
 | 2.3.1 | 3 | 2026-12-31 | GitHub |
+| 2.3.2 | 4 | 2026-12-31 | GitHub, first with updates in the app |

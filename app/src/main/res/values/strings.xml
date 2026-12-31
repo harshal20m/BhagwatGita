@@ -227,4 +227,18 @@
     <string name="look_time_wheel">Time wheel</string>
     <string name="widget_add">Add to home screen</string>
     <string name="widget_sample_translation">Your right is to work only, but never with its fruits.</string>
+    <string name="update_title">New version %1$s</string>
+    <string name="update_size">%1$s MB · your bookmarks and progress stay</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_install">Install</string>
+    <string name="update_hint">If Android asks, allow this app to install, then tap Update.</string>
+    <string name="update_failed">The download didn\'t work. Check your internet and try again.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">You have the latest version</string>
+    <string name="update_unreachable">No answer. Check your internet and try again.</string>
+    <string name="update_channel">App updates</string>
+    <string name="update_notification">Tap to see what\'s new and update</string>
 </resources>

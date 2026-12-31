@@ -15,6 +15,8 @@ import com.gitaapp.core.di.PreferencesManager
 import com.gitaapp.core.repository.GitaRepository
 import com.gitaapp.notification.NotificationScheduler
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import com.gitaapp.update.AppUpdater
+import com.gitaapp.update.UpdateWorker
 import com.gitaapp.widget.LifeIndicatorWidget
 import com.gitaapp.widget.VerseOfDayWidget
 import com.gitaapp.widget.VerseOfDayWidgetUpdater
@@ -37,6 +39,7 @@ class GitaApplication : Application(), Configuration.Provider {
     @Inject lateinit var preferencesManager: PreferencesManager
     @Inject lateinit var notificationScheduler: NotificationScheduler
     @Inject lateinit var repository: GitaRepository
+    @Inject lateinit var updater: AppUpdater
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -51,6 +54,8 @@ class GitaApplication : Application(), Configuration.Provider {
         scheduleDatabaseSeed()
         applyNotificationPreferences()
         keepWidgetsUpToDate()
+        updater.tidy()
+        UpdateWorker.schedule(this)
     }
 
     /** Draws the widgets when the app starts and again after every change of language, theme, look or profile. */

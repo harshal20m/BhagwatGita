@@ -227,4 +227,18 @@
     <string name="look_time_wheel">समय चक्र</string>
     <string name="widget_add">होम स्क्रीन पर लगाएँ</string>
     <string name="widget_sample_translation">कर्म करने मात्र में तुम्हारा अधिकार है, फल में कभी नहीं।</string>
+    <string name="update_title">नया संस्करण %1$s</string>
+    <string name="update_size">%1$s MB · बुकमार्क और प्रगति बनी रहेगी</string>
+    <string name="update_now">अभी अपडेट करें</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_downloading">डाउनलोड हो रहा है… %1$d%%</string>
+    <string name="update_install">इंस्टॉल करें</string>
+    <string name="update_hint">Android पूछे तो इस ऐप को इंस्टॉल की अनुमति दें, फिर Update पर टैप करें।</string>
+    <string name="update_failed">डाउनलोड नहीं हो पाया। इंटरनेट जाँचकर फिर कोशिश करें।</string>
+    <string name="update_check">अपडेट जाँचें</string>
+    <string name="update_checking">जाँच हो रही है…</string>
+    <string name="update_none">आपके पास सबसे नया संस्करण है</string>
+    <string name="update_unreachable">जवाब नहीं मिला। इंटरनेट जाँचकर फिर कोशिश करें।</string>
+    <string name="update_channel">ऐप अपडेट</string>
+    <string name="update_notification">नया क्या है, यह देखने और अपडेट करने के लिए टैप करें</string>
 </resources>

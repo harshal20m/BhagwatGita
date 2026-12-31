@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import com.gitaapp.BuildConfig
 import com.gitaapp.data.model.*
 import dagger.Module
 import dagger.Provides
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -65,6 +68,9 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
         val LIFE_WIDGET_LOOK       = stringPreferencesKey("life_widget_look")
         val VOTD_VERSE_ID          = stringPreferencesKey("votd_verse_id")
         val VOTD_LAST_UPDATE_DAY   = longPreferencesKey("votd_last_update_day")
+        val UPDATE_FOUND           = stringPreferencesKey("update_found")
+        val UPDATE_PUT_OFF         = stringPreferencesKey("update_put_off")
+        val UPDATE_ANNOUNCED       = stringPreferencesKey("update_announced")
     }
 
     val readingPreferences: Flow<ReadingPreferences> = dataStore.data.map { p ->
@@ -150,6 +156,20 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun recordReadingDay(day: Long = LocalDate.now().toEpochDay()) {
         dataStore.edit { it[Keys.READING_DAYS] = it[Keys.READING_DAYS].orEmpty() + day.toString() }
     }
+    /** A newer version of the app, until it is installed. */
+    val foundUpdate: Flow<AppUpdate?> = dataStore.data.map { p ->
+        p[Keys.UPDATE_FOUND]?.let { runCatching { Json.decodeFromString<AppUpdate>(it) }.getOrNull() }
+            ?.takeIf { isNewerVersion(it.version, BuildConfig.VERSION_NAME) }
+    }
+    val putOffUpdate: Flow<String?> = dataStore.data.map { it[Keys.UPDATE_PUT_OFF] }
+    val announcedUpdate: Flow<String?> = dataStore.data.map { it[Keys.UPDATE_ANNOUNCED] }
+
+    suspend fun setFoundUpdate(v: AppUpdate?) {
+        dataStore.edit { if (v == null) it.remove(Keys.UPDATE_FOUND) else it[Keys.UPDATE_FOUND] = Json.encodeToString(v) }
+    }
+    suspend fun setPutOffUpdate(version: String) { dataStore.edit { it[Keys.UPDATE_PUT_OFF] = version } }
+    suspend fun setAnnouncedUpdate(version: String) { dataStore.edit { it[Keys.UPDATE_ANNOUNCED] = version } }
+
     suspend fun setRecitePlace(chapter: Int, verse: Int) { dataStore.edit { it[Keys.RECITE_PLACE] = "$chapter.$verse" } }
     suspend fun setReciteTransliteration(v: Boolean) { dataStore.edit { it[Keys.RECITE_TRANSLITERATION] = v } }
     suspend fun setFontSize(v: FontSize)            { dataStore.edit { it[Keys.FONT_SIZE] = v.name } }

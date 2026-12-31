@@ -48,6 +48,12 @@ Chapter and Verse have a dark top in every theme; `GitaApp` in `GitaActivity.kt`
   `data/model/Looks.kt` are stored there, so don't rename them.
 - `drawable*-nodpi/widget_preview_*.webp` are what the phone's widget list shows: the two starting looks, in both languages.
 
+## Updates
+
+- `update/`: `UpdateWorker` asks GitHub once a day, `AppUpdater` downloads and opens Android's installer, `UpdateCard` shows it on
+  Home and Profile. This is the only use of the internet; keep the README's privacy text true.
+- Versions before 2.3.2 have no update check, so their users install 2.3.2 by hand.
+
 ## Data
 
 - The verse texts carry leftovers from their source. Always show them through the functions in `data/model/VerseText.kt`;

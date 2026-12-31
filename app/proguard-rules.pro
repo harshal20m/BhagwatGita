@@ -66,6 +66,7 @@
 
 # ── App models (used in Room POJOs and Hilt injection) ───────────────────────
 -keep class com.gitaapp.data.model.** { *; }
+-keep class com.gitaapp.data.api.** { *; }
 -keep class com.gitaapp.core.database.entity.** { *; }
 -keep class com.gitaapp.core.database.dao.** { *; }
 
