@@ -1,5 +1,6 @@
 package com.gitaapp.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.gitaapp.GitaApplication
 import com.gitaapp.MainActivity
 import java.util.Calendar
 
@@ -52,7 +54,7 @@ class LifeIndicatorWidget : GlanceAppWidget() {
         val day = prefs[PROFILE_DOB_DAY] ?: 1
         val month = prefs[PROFILE_DOB_MONTH] ?: 1
         val year = prefs[PROFILE_DOB_YEAR] ?: 2000
-        val lang = prefs[LANGUAGE] ?: "ENGLISH"
+        val lang = prefs[LANGUAGE] ?: "HINDI"
         val maxYears = prefs[LIFE_MAX_YEARS] ?: 90
 
         val ageInfo = calculateAge(day, month, year)
@@ -255,4 +257,10 @@ class LifeIndicatorWidget : GlanceAppWidget() {
 
 class LifeIndicatorWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = LifeIndicatorWidget()
+
+    /** A widget that was just placed knows neither the language nor the date of birth yet. */
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        (context.applicationContext as? GitaApplication)?.syncLifeWidget()
+    }
 }

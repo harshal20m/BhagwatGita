@@ -17,6 +17,8 @@ import com.gitaapp.data.model.Chapter
 import com.gitaapp.data.model.ReadingProgress
 import com.gitaapp.data.model.SearchResult
 import com.gitaapp.data.model.Verse
+import com.gitaapp.data.model.cleanTranslation
+import com.gitaapp.data.model.searchPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -62,9 +64,10 @@ class GitaRepositoryImpl @Inject constructor(
     // ── Bookmarks ─────────────────────────────────────────────────────────
 
     override fun observeAllBookmarks(): Flow<List<Bookmark>> =
-        bookmarkDao.observeAllBookmarks().map { list ->
-            list.map { it.toDomain() }
-        }
+        combine(
+            bookmarkDao.observeAllBookmarks(),
+            preferencesManager.readingPreferences
+        ) { list, prefs -> list.map { it.toDomain(isHindi = prefs.language.code == "hi") } }
 
     override fun observeBookmarkCount(): Flow<Int> =
         bookmarkDao.observeBookmarkCount()
@@ -118,7 +121,7 @@ class GitaRepositoryImpl @Inject constructor(
                     verseNumber = verse.verseNumber,
                     translation = if (isHindi) verse.translationHi else verse.translation,
                     chapterName = verse.chapterNumber.toString(),
-                    matchHighlight = (if (isHindi) verse.translationHi else verse.translation).extractHighlight(query)
+                    matchHighlight = searchPreview(cleanTranslation(if (isHindi) verse.translationHi else verse.translation), query)
                 )
             }
         }
@@ -155,13 +158,13 @@ class GitaRepositoryImpl @Inject constructor(
         isBookmarked = isBookmarked
     )
 
-    private fun BookmarkRow.toDomain(): Bookmark = Bookmark(
+    private fun BookmarkRow.toDomain(isHindi: Boolean): Bookmark = Bookmark(
         verseId = verseId,
         chapterNumber = chapterNumber,
         verseNumber = verseNumber,
-        chapterName = chapterName,
+        chapterName = if (isHindi) chapterNameHi else chapterName,
         sanskritText = sanskritText,
-        translation = translation,
+        translation = cleanTranslation(if (isHindi) translationHi else translation),
         bookmarkedAt = bookmarkedAt
     )
 
@@ -171,14 +174,4 @@ class GitaRepositoryImpl @Inject constructor(
         totalVerses = totalVerses,
         lastReadAt = lastReadAt
     )
-
-    private fun String.extractHighlight(query: String): String {
-        val idx = this.indexOf(query, ignoreCase = true)
-        if (idx == -1) return this.take(120)
-        val start = maxOf(0, idx - 30)
-        val end = minOf(length, idx + query.length + 60)
-        val prefix = if (start > 0) "…" else ""
-        val suffix = if (end < length) "…" else ""
-        return "$prefix${substring(start, end)}$suffix"
-    }
 }

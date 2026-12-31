@@ -1,0 +1,56 @@
+# Bhagavad Gita app
+
+Offline Android app with all 701 verses in Hindi and English. Kotlin, Jetpack Compose, Hilt, Room, DataStore,
+WorkManager and Glance widgets; one module, `app`, package `com.gitaapp` (debug builds: `com.gitaapp.debug`).
+
+## Build
+
+Runs on JDK 17: Kotlin 2.0 and KSP fail on the Java 25 inside Android Studio ("IllegalArgumentException: 25.0.4.1").
+`gradle/gradle-daemon-jvm.properties` makes Gradle use 17 in the terminal and in Android Studio, also for "Generate Signed
+App"; it has to be installed (here `~/.jdks/jbr-17.0.14`). Keep that file until Kotlin is updated.
+
+```
+export JAVA_HOME="$HOME/.jdks/jbr-17.0.14"
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+On the owner's phone only update the app: never uninstall it or clear its data. Tests and automated taps belong on an
+emulator.
+
+## Look
+
+The owner found a plain Material 3 list layout "too basic", then asked for all three proposed directions at once, and
+for the animated pill navigation bar. Keep these together:
+
+- **Journey**: the painted battlefield on Home and the 18 chapters as stops on a path. `ui/components/SceneArt.kt`,
+  colours in `ui/theme/Scene.kt`. Every theme has its own landscape. The sky follows the time of day; dark mode is night.
+- **Daily challenge**: reading streak, and raised buttons that sink when pressed. `ui/components/Chunky.kt`.
+- **Colour tiles**: `TileCard` with `tileColor(i)`. Text on tiles and on `Scene.vivid` is always `Ink`, also in dark mode.
+- **Recite mode**: only the shlokas, on paper pages that turn like a book. `ui/screens/recite/`, page filling and the
+  traditional opening and closing lines in `data/model/Recitation.kt`. It keeps its own place (`recite_place`), counts for
+  the streak and never moves the reading progress. The screen stays on.
+- **Pill bar**: `ui/components/PillNavBar.kt`. It floats, so a main tab ends its scrolling content with `pillNavSpace()`.
+
+Baloo 2 is for titles, shlokas and buttons, Noto Sans for longer text, Noto Serif italic only for transliteration.
+Chapter and Verse have a dark top in every theme; `GitaApp` in `MainActivity.kt` sets the status bar icons to match.
+
+## Data
+
+- The verse texts carry leftovers from their source. Always show them through the functions in `data/model/VerseText.kt`;
+  `VerseTextTest` checks all 701 verses.
+- `word_meanings` holds the word list and then the English commentary. The field called `commentary` is the Hindi translation.
+- Everything else in Hindi (explanations, word meanings, chapter summaries and name meanings) is in `assets/hindi/<chapter>.json`,
+  read by `HindiContent`. It stays out of the database, so fixing a text needs no migration. `HindiChapterTest` checks that all
+  701 verses have it without English in between. Sources and licence: `app/licenses/hindi-content.md`.
+- Don't add the Hindi commentaries of Mukundananda, Chinmayananda or Ramsukhdas found on Kaggle: their use is not cleared.
+- The streak counts days on which a verse was opened (`reading_days` in DataStore). Rules and tests: `ReadingStreak.kt`.
+- The splash screen stays until language and theme have loaded, so the app never opens in the wrong ones.
+
+## Conventions
+
+- Every text goes into `values/strings.xml` and `values-hi/strings.xml`. Hindi is the default language.
+- Sheets and dialogs take their language from the activity, not from `LocalContext`; `useLanguage` in `MainActivity.kt` sets it.
+- Bookmarks and progress belong to the user. `core/di/AppModules.kt` still has `fallbackToDestructiveMigration()`, which
+  would erase them: before raising the database version, write a real migration and remove that line.
+- Releases: `docs/RELEASING.md`. The owner signs with the key of 2.2.0 (`tools/sign-release.cmd`); Claude never handles the password.
+- `settings.gradle.kts` pins R8 8.5.51, because the one in Android Gradle plugin 8.5.2 fails release builds at random.

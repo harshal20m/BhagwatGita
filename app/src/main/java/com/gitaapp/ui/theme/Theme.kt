@@ -3,14 +3,24 @@ package com.gitaapp.ui.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.gitaapp.data.model.AppTheme
+import java.time.LocalTime
 
 // ── Saffron / Agni (default) ──────────────────────────────────────────────────
 private val SaffronLight = lightColorScheme(
@@ -144,6 +154,35 @@ private val RudraDark = darkColorScheme(
     outline = Color(0xFF9060C0)
 )
 
+/**
+ * Fills in the roles the palettes above leave out. Without this Material falls back to its own
+ * purple-grey for cards, sheets, the navigation bar and dividers.
+ */
+private fun ColorScheme.withDerivedRoles(dark: Boolean): ColorScheme {
+    fun tone(amount: Float) = lerp(surface, surfaceVariant, amount)
+    return copy(
+        surfaceContainerLowest  = if (dark) lerp(surface, Color.Black, 0.3f) else Color.White,
+        surfaceContainerLow     = if (dark) tone(0.45f) else lerp(surface, Color.White, 0.75f),
+        surfaceContainer        = tone(if (dark) 0.6f else 0.35f),
+        surfaceContainerHigh    = tone(if (dark) 0.8f else 0.55f),
+        surfaceContainerHighest = tone(if (dark) 1f else 0.8f),
+        inverseSurface          = onSurface,
+        inverseOnSurface        = surface,
+        inversePrimary          = primaryContainer,
+        surfaceTint             = outline, // dialogs and sheets are tinted with this
+        outlineVariant          = lerp(surfaceVariant, outline, 0.2f),
+        tertiary                = secondary,
+        onTertiary              = onSecondary,
+        tertiaryContainer       = secondaryContainer,
+        onTertiaryContainer     = onSecondaryContainer
+    )
+}
+
+private val GitaShapes = Shapes(
+    small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)
+)
+
 fun appThemeColors(theme: AppTheme, dark: Boolean): ColorScheme = when (theme) {
     AppTheme.SAFFRON      -> if (dark) SaffronDark else SaffronLight
     AppTheme.LOTUS        -> if (dark) LotusDark   else LotusLight
@@ -151,7 +190,7 @@ fun appThemeColors(theme: AppTheme, dark: Boolean): ColorScheme = when (theme) {
     AppTheme.TULSI        -> if (dark) TulsiDark   else TulsiLight
     AppTheme.SAFFRON_DARK -> if (dark) GangaDark   else GangaLight
     AppTheme.RUDRA        -> if (dark) RudraDark   else RudraLight
-}
+}.withDerivedRoles(dark)
 
 @Composable
 fun GitaAppTheme(
@@ -171,9 +210,20 @@ fun GitaAppTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            // The status bar icons depend on the screen, see GitaApp in MainActivity.
+            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
-    MaterialTheme(colorScheme = colorScheme, typography = GitaTypography, content = content)
+    // The sky follows the clock, checked again whenever the app comes back to the front.
+    var hour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    LifecycleResumeEffect(Unit) {
+        hour = LocalTime.now().hour
+        onPauseOrDispose { }
+    }
+    val scene = remember(appTheme, darkTheme, hour) { sceneFor(appTheme, darkTheme, hour) }
+
+    CompositionLocalProvider(LocalScene provides scene) {
+        MaterialTheme(colorScheme = colorScheme, typography = GitaTypography, shapes = GitaShapes, content = content)
+    }
 }

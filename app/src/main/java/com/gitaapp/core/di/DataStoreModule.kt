@@ -12,6 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,6 +56,9 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
         val PROFILE_BIRTH_MINUTE   = intPreferencesKey("profile_birth_minute")
         val PROFILE_IS_SETUP       = booleanPreferencesKey("profile_is_setup")
         val PROFILE_MANUAL_RASHI   = intPreferencesKey("profile_manual_rashi")
+        val READING_DAYS           = stringSetPreferencesKey("reading_days")
+        val RECITE_PLACE           = stringPreferencesKey("recite_place")
+        val RECITE_TRANSLITERATION = booleanPreferencesKey("recite_transliteration")
         val VOTD_VERSE_ID          = stringPreferencesKey("votd_verse_id")
         val VOTD_LAST_UPDATE_DAY   = longPreferencesKey("votd_last_update_day")
     }
@@ -105,6 +109,21 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
     val verseOfTheDayId: Flow<String?> = dataStore.data.map { it[Keys.VOTD_VERSE_ID] }
     val verseOfTheDayLastUpdate: Flow<Long> = dataStore.data.map { it[Keys.VOTD_LAST_UPDATE_DAY] ?: 0L }
 
+    /** Epoch days on which at least one verse was opened, for the daily streak. */
+    val readingDays: Flow<Set<Long>> = dataStore.data.map { p ->
+        p[Keys.READING_DAYS].orEmpty().mapNotNullTo(mutableSetOf()) { it.toLongOrNull() }
+    }
+
+    /** Chapter and verse where reciting stopped, or null before the first time. Verse 0 is the chapter's opening. */
+    val recitePlace: Flow<Pair<Int, Int>?> = dataStore.data.map { p ->
+        p[Keys.RECITE_PLACE]?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 }?.let { (c, v) -> c to v }
+    }
+
+    /** Off unless chosen, except in English, where many readers need the English letters. */
+    val reciteTransliteration: Flow<Boolean> = dataStore.data.map { p ->
+        p[Keys.RECITE_TRANSLITERATION] ?: (safeEnum(p[Keys.LANGUAGE], AppLanguage.HINDI) == AppLanguage.ENGLISH)
+    }
+
     // ── Setters ───────────────────────────────────────────────────────────────
     suspend fun setVerseOfTheDay(verseId: String, day: Long) {
         dataStore.edit {
@@ -112,6 +131,11 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
             it[Keys.VOTD_LAST_UPDATE_DAY] = day
         }
     }
+    suspend fun recordReadingDay(day: Long = LocalDate.now().toEpochDay()) {
+        dataStore.edit { it[Keys.READING_DAYS] = it[Keys.READING_DAYS].orEmpty() + day.toString() }
+    }
+    suspend fun setRecitePlace(chapter: Int, verse: Int) { dataStore.edit { it[Keys.RECITE_PLACE] = "$chapter.$verse" } }
+    suspend fun setReciteTransliteration(v: Boolean) { dataStore.edit { it[Keys.RECITE_TRANSLITERATION] = v } }
     suspend fun setFontSize(v: FontSize)            { dataStore.edit { it[Keys.FONT_SIZE] = v.name } }
     suspend fun setShowTransliteration(v: Boolean)  { dataStore.edit { it[Keys.SHOW_TRANSLITERATION] = v } }
     suspend fun setShowWordMeanings(v: Boolean)      { dataStore.edit { it[Keys.SHOW_WORD_MEANINGS] = v } }
@@ -125,6 +149,7 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
         // Update widget language preference
         try {
             com.gitaapp.widget.VerseOfDayWidgetUpdater.updateLanguage(context, v.name)
+            (context.applicationContext as? com.gitaapp.GitaApplication)?.syncLifeWidget()
         } catch (e: Exception) { }
     }
     suspend fun setFocusMode(v: Boolean)             { dataStore.edit { it[Keys.FOCUS_MODE] = v } }

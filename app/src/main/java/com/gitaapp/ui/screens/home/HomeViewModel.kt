@@ -7,16 +7,19 @@ import com.gitaapp.core.di.PreferencesManager
 import com.gitaapp.core.repository.GitaRepository
 import com.gitaapp.data.model.AppLanguage
 import com.gitaapp.data.model.Chapter
+import com.gitaapp.data.model.DayMark
 import com.gitaapp.data.model.ReadingProgress
 import com.gitaapp.data.model.Verse
+import com.gitaapp.data.model.readingStreak
+import com.gitaapp.data.model.readingWeek
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 @Immutable
@@ -24,7 +27,12 @@ data class HomeUiState(
     val chaptersState: ChaptersState = ChaptersState.Loading,
     val lastReadProgress: ReadingProgress? = null,
     val overallProgress: Float = 0f,
-    val bookmarkCount: Int = 0,
+    val userName: String = "",
+    val savedCount: Int = 0,
+    val streak: Int = 0,
+    val week: List<DayMark> = emptyList(),
+    /** Chapter and verse where reciting stopped. */
+    val recitePlace: Pair<Int, Int>? = null,
     val language: AppLanguage = AppLanguage.ENGLISH
 )
 
@@ -43,15 +51,26 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeAllChapters(),
         repository.observeLastReadChapter(),
-        repository.observeOverallProgress(),
         repository.observeBookmarkCount(),
-        prefsManager.readingPreferences.map { it.language }
-    ) { chapters, lastRead, overall, bookmarks, lang ->
+        prefsManager.readingDays,
+        combine(prefsManager.userProfile, prefsManager.readingPreferences, prefsManager.recitePlace) { profile, prefs, place ->
+            Triple(profile.name, prefs.language, place)
+        }
+    ) { chapters, lastRead, saved, days, (name, lang, place) ->
+        val today = LocalDate.now()
+        // Share of all verses, including chapters that have not been opened yet.
+        val total   = chapters.sumOf { it.verseCount }
+        val overall = if (total == 0) 0f
+                      else chapters.sumOf { (it.readingProgressPercent * it.verseCount).toDouble() }.toFloat() / total
         HomeUiState(
             chaptersState    = if (chapters.isEmpty()) ChaptersState.Loading else ChaptersState.Success(chapters),
             lastReadProgress = lastRead,
             overallProgress  = overall,
-            bookmarkCount    = bookmarks,
+            userName         = name,
+            savedCount       = saved,
+            streak           = readingStreak(days, today),
+            week             = readingWeek(days, today),
+            recitePlace      = place,
             language         = lang
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())

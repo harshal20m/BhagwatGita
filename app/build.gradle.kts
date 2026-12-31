@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,16 +9,33 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// The release key and its passwords stay outside the project: storeFile, storePassword, keyAlias, keyPassword.
+val signingFile = file("${System.getProperty("user.home")}/.keystores/bhagwatgita/signing.properties")
+val signingProps = Properties().apply { if (signingFile.isFile) signingFile.inputStream().use { load(it) } }
+
 android {
     namespace = "com.gitaapp"
+
+    // The app has its own language setting, so a Play Store bundle must always bring both languages.
+    bundle { language { enableSplit = false } }
+
+    signingConfigs {
+        if (signingProps.isNotEmpty()) create("release") {
+            storeFile = file(signingProps.getProperty("storeFile"))
+            storePassword = signingProps.getProperty("storePassword")
+            keyAlias = signingProps.getProperty("keyAlias")
+            keyPassword = signingProps.getProperty("keyPassword")
+        }
+    }
+
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.gitaapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -27,6 +46,8 @@ android {
 
     buildTypes {
         release {
+            // Without the key the build stays unsigned, so a wrongly signed app can't go out by mistake.
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -122,6 +143,7 @@ dependencies {
     implementation(libs.glance.material3)
 
     // Testing
+    testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.test.manifest)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)

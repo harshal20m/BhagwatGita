@@ -43,6 +43,10 @@ class BookmarkViewModel @Inject constructor(
             initialValue = BookmarkUiState.Loading
         )
 
+    fun restoreBookmark(verseId: String) {
+        viewModelScope.launch { repository.addBookmark(verseId) }
+    }
+
     fun removeBookmark(verseId: String) {
         viewModelScope.launch {
             repository.removeBookmark(verseId)

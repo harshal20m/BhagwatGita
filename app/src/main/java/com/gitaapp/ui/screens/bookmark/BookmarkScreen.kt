@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,21 +23,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,10 +47,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.gitaapp.R
 import com.gitaapp.data.model.Bookmark
-import com.gitaapp.ui.components.EmptyState
+import com.gitaapp.data.model.cleanSanskrit
+import kotlinx.coroutines.launch
+import com.gitaapp.ui.components.*
+import com.gitaapp.ui.theme.Ink
+import com.gitaapp.ui.theme.tileColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -60,39 +68,45 @@ fun BookmarkScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.nav_bookmarks), style = MaterialTheme.typography.titleLarge) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+    val snackbar = remember { SnackbarHostState() }
+    val scope    = rememberCoroutineScope()
+    val removed  = stringResource(R.string.bookmark_removed)
+    val undo     = stringResource(R.string.action_undo)
+    fun remove(verseId: String) {
+        viewModel.removeBookmark(verseId)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(removed, undo, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                viewModel.restoreBookmark(verseId)
+            }
         }
-    ) { innerPadding ->
+    }
+
+    Box(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        ScreenTitle(stringResource(R.string.nav_bookmarks), Modifier.padding(horizontal = 20.dp))
         when (val state = uiState) {
             is BookmarkUiState.Loading -> Unit
-
-            is BookmarkUiState.Empty ->
-                EmptyState(
-                    icon = "🔖", title = stringResource(R.string.bookmark_empty_title),
-                    subtitle = stringResource(R.string.bookmark_empty_subtitle),
-                    modifier = Modifier.fillMaxSize().padding(innerPadding)
-                )
-
-            is BookmarkUiState.Success ->
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding),
-                    contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 120.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(items = state.bookmarks, key = { it.verseId }) { bookmark ->
-                        SwipeToDeleteBookmark(
-                            bookmark = bookmark,
-                            onClick  = { onVerseClick(bookmark.chapterNumber, bookmark.verseNumber) },
-                            onDelete = { viewModel.removeBookmark(bookmark.verseId) }
-                        )
-                    }
+            is BookmarkUiState.Empty -> EmptyState(
+                Icons.Default.Bookmark, stringResource(R.string.bookmark_empty_title),
+                stringResource(R.string.bookmark_empty_subtitle), Modifier.fillMaxSize()
+            )
+            is BookmarkUiState.Success -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = pillNavSpace()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(state.bookmarks, key = { it.verseId }) { bookmark ->
+                    SwipeToDeleteBookmark(
+                        bookmark = bookmark,
+                        onClick  = { onVerseClick(bookmark.chapterNumber, bookmark.verseNumber) },
+                        onDelete = { remove(bookmark.verseId) }
+                    )
                 }
+            }
         }
+    }
+    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = pillNavSpace() - 16.dp))
     }
 }
 
@@ -118,7 +132,7 @@ private fun SwipeToDeleteBookmark(bookmark: Bookmark, onClick: () -> Unit, onDel
                 label = "swipeScale"
             )
             Box(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(color).padding(end = 20.dp),
+                Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(color).padding(end = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Icon(Icons.Default.Delete, stringResource(R.string.bookmark_remove), tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -128,39 +142,28 @@ private fun SwipeToDeleteBookmark(bookmark: Bookmark, onClick: () -> Unit, onDel
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true
     ) {
-        BookmarkCard(bookmark = bookmark, onClick = onClick)
+        BookmarkCard(bookmark, onClick, onDelete)
     }
 }
 
 @Composable
-private fun BookmarkCard(bookmark: Bookmark, onClick: () -> Unit) {
-    Card(
-        onClick   = onClick,
-        modifier  = Modifier.fillMaxWidth(),
-        shape     = RoundedCornerShape(16.dp),
-        colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(0.dp),
-        border    = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Bookmark, null, tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("${bookmark.chapterName} · ${bookmark.chapterNumber}.${bookmark.verseNumber}",
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f))
-                Text(formatDate(bookmark.bookmarkedAt), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun BookmarkCard(bookmark: Bookmark, onClick: () -> Unit, onDelete: () -> Unit) {
+    TileCard(tileColor(bookmark.chapterNumber - 1), Modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(bookmark.verseId, style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(bookmark.chapterName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(formatDate(bookmark.bookmarkedAt, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelSmall)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(bookmark.sanskritText, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
-            Text(bookmark.translation, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BookmarkIconButton(isBookmarked = true, onClick = onDelete, Modifier.offset(x = 10.dp), activeColor = Ink)
         }
+        Spacer(Modifier.height(6.dp))
+        Text(cleanSanskrit(bookmark.sanskritText), style = MaterialTheme.typography.titleMedium,
+            maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(8.dp))
+        Text(bookmark.translation, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 
-private fun formatDate(ts: Long): String = SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(ts))
+private fun formatDate(ts: Long, locale: Locale): String = SimpleDateFormat("d MMM", locale).format(Date(ts))

@@ -1,325 +1,198 @@
 package com.gitaapp.ui.screens.chapter
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.res.stringResource
 import com.gitaapp.R
 import com.gitaapp.data.model.Chapter
 import com.gitaapp.data.model.Verse
-import com.gitaapp.ui.components.BookmarkIconButton
-import com.gitaapp.ui.components.EmptyState
-import com.gitaapp.ui.components.ReadingProgressBar
+import com.gitaapp.data.model.cleanSanskrit
+import com.gitaapp.data.model.cleanTranslation
+import com.gitaapp.ui.components.*
+import com.gitaapp.ui.theme.Ink
+import com.gitaapp.ui.theme.LocalScene
+import com.gitaapp.ui.theme.tileColor
+import kotlin.math.roundToInt
+
+private val Side = Modifier.padding(horizontal = 20.dp)
+
+private val Chapter.lastReadVerse get() = (readingProgressPercent * verseCount).roundToInt()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChapterScreen(
     onVerseClick: (Int, Int) -> Unit,
+    onReciteClick: (Int) -> Unit,
     onNavigateUp: () -> Unit,
     viewModel: ChapterViewModel = hiltViewModel()
 ) {
-    val uiState       by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOnlyVerses by viewModel.showOnlyVerses.collectAsStateWithLifecycle()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val uiState      by viewModel.uiState.collectAsStateWithLifecycle()
+    val sanskritOnly by viewModel.showOnlyVerses.collectAsStateWithLifecycle()
+    var showPicker   by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
-            ChapterTopBar(
-                title = when (val s = uiState) {
-                    is ChapterUiState.Success -> s.chapter.nameTransliterated
-                    else -> stringResource(R.string.label_chapter)
-                },
-                showOnlyVerses = showOnlyVerses,
-                onToggleReadMode = { viewModel.toggleReadMode() },
-                onNavigateUp = onNavigateUp,
-                scrollBehavior = scrollBehavior
-            )
-        },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-    ) { innerPadding ->
-        when (val state = uiState) {
-            is ChapterUiState.Loading -> Box(
-                Modifier.fillMaxSize().padding(innerPadding), Alignment.Center
-            ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
-
-            is ChapterUiState.Error -> EmptyState(
-                icon = "🕉", title = stringResource(R.string.error_load_verses), subtitle = state.message,
-                modifier = Modifier.fillMaxSize().padding(innerPadding)
-            )
-
-            is ChapterUiState.Success -> ChapterContent(
-                chapter        = state.chapter,
-                verses         = state.verses,
-                showOnlyVerses = showOnlyVerses,
-                onVerseClick   = onVerseClick,
-                contentPadding = innerPadding
-            )
-        }
-    }
-}
-
-// ── Top bar ───────────────────────────────────────────────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ChapterTopBar(
-    title: String,
-    showOnlyVerses: Boolean,
-    onToggleReadMode: () -> Unit,
-    onNavigateUp: () -> Unit,
-    scrollBehavior: TopAppBarScrollBehavior
-) {
-    TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = onNavigateUp) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-            }
-        },
-        actions = {
-            // Toggle: full explanations ↔ read-only verse list
-            IconButton(onClick = onToggleReadMode) {
-                Icon(
-                    imageVector = if (showOnlyVerses) Icons.Filled.MenuBook else Icons.Outlined.MenuBook,
-                    contentDescription = if (showOnlyVerses) stringResource(R.string.chapter_show_explanations) else stringResource(R.string.chapter_read_only),
-                    tint = if (showOnlyVerses) MaterialTheme.colorScheme.primary
-                           else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor         = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.surface
-        ),
-        scrollBehavior = scrollBehavior
-    )
-}
-
-// ── Chapter content ───────────────────────────────────────────────────────────
-
-@Composable
-private fun ChapterContent(
-    chapter: Chapter,
-    verses: List<Verse>,
-    showOnlyVerses: Boolean,
-    onVerseClick: (Int, Int) -> Unit,
-    contentPadding: PaddingValues
-) {
-    LazyColumn(
-        modifier       = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start  = 16.dp, end = 16.dp,
-            top    = contentPadding.calculateTopPadding() + 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 120.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // ── Chapter header — hidden in read-only mode ─────────────────────
-        item(key = "chapter_header") {
-            AnimatedVisibility(
-                visible = !showOnlyVerses,
-                enter   = expandVertically() + fadeIn(),
-                exit    = shrinkVertically() + fadeOut()
-            ) {
-                ChapterHeaderSection(chapter = chapter)
-            }
-        }
-
-        // ── Read-mode banner ──────────────────────────────────────────────
-        item(key = "read_mode_banner") {
-            AnimatedVisibility(visible = showOnlyVerses, enter = fadeIn(), exit = fadeOut()) {
-                Surface(
-                    shape  = RoundedCornerShape(12.dp),
-                    color  = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Filled.MenuBook, null,
-                            tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(16.dp))
-                        Text(stringResource(R.string.chapter_read_only_mode),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
+            TopAppBar(
+                title = {
+                    (uiState as? ChapterUiState.Success)?.let {
+                        Text("${stringResource(R.string.label_chapter)} ${it.chapter.number}",
+                            style = MaterialTheme.typography.titleMedium)
                     }
+                },
+                navigationIcon = {
+                    IconButton(onNavigateUp) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = LocalScene.current.deep, scrolledContainerColor = LocalScene.current.deep,
+                    titleContentColor = Color.White, navigationIconContentColor = Color.White)
+            )
+        }
+    ) { padding ->
+        when (val state = uiState) {
+            is ChapterUiState.Loading -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            is ChapterUiState.Error -> EmptyState(Icons.Default.Warning, stringResource(R.string.error_load_verses), state.message,
+                Modifier.fillMaxSize().padding(padding))
+            is ChapterUiState.Success -> {
+                val chapter = state.chapter
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item(key = "hero") {
+                        ChapterHero(chapter, state.meaning, state.isHindi,
+                            onRead = { onVerseClick(chapter.number, chapter.lastReadVerse.coerceAtLeast(1)) },
+                            onRecite = { onReciteClick(chapter.number) })
+                    }
+                    item(key = "summary") {
+                        Text(state.summary, style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Side)
+                    }
+                    item(key = "tools") {
+                        Row(Side, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(onClick = { showPicker = true },
+                                label = { Text(stringResource(R.string.chapter_go_to_verse)) },
+                                leadingIcon = { Icon(Icons.Default.GridView, null, Modifier.size(18.dp)) })
+                            FilterChip(selected = sanskritOnly, onClick = viewModel::toggleReadMode,
+                                label = { Text(stringResource(R.string.chapter_sanskrit_only)) },
+                                leadingIcon = if (sanskritOnly) {
+                                    { Icon(Icons.Default.Check, null, Modifier.size(18.dp)) }
+                                } else null)
+                        }
+                    }
+                    items(state.verses, key = { it.id }) { verse ->
+                        VerseCard(verse, state.isHindi, sanskritOnly,
+                            onClick    = { onVerseClick(verse.chapterNumber, verse.verseNumber) },
+                            onBookmark = { viewModel.toggleBookmark(verse.id) })
+                    }
+                }
+                if (showPicker) VersePicker(chapter, onDismiss = { showPicker = false }) {
+                    showPicker = false
+                    onVerseClick(chapter.number, it)
                 }
             }
         }
+    }
+}
 
-        item(key = "divider") {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 2.dp),
-                color    = MaterialTheme.colorScheme.outlineVariant
-            )
+@Composable
+private fun ChapterHero(chapter: Chapter, meaning: String, isHindi: Boolean, onRead: () -> Unit, onRecite: () -> Unit) {
+    SceneHeader {
+        Column(Side.padding(top = 4.dp, bottom = 24.dp)) {
+            Text(if (isHindi) chapter.nameSanskrit else chapter.nameTransliterated, style = MaterialTheme.typography.displaySmall)
+            if (!isHindi) Text(chapter.nameSanskrit, style = MaterialTheme.typography.titleLarge)
+            Text(meaning, style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ChunkyProgress(chapter.readingProgressPercent, Modifier.weight(1f), track = Color.White.copy(alpha = 0.22f))
+                Spacer(Modifier.width(12.dp))
+                Text("${chapter.lastReadVerse} / ${chapter.verseCount}", style = MaterialTheme.typography.titleSmall)
+            }
+            Spacer(Modifier.height(18.dp))
+            ChunkyButton(
+                if (chapter.isStarted) stringResource(R.string.action_continue_at, chapter.lastReadVerse) else stringResource(R.string.action_start),
+                onRead, Modifier.fillMaxWidth(), Icons.AutoMirrored.Filled.ArrowForward)
+            Spacer(Modifier.height(10.dp))
+            ChunkyButton(stringResource(R.string.recite_start), onRecite, Modifier.fillMaxWidth(),
+                Icons.AutoMirrored.Filled.MenuBook, color = Color.White)
         }
+    }
+}
 
-        // ── Verse list ────────────────────────────────────────────────────
-        items(items = verses, key = { it.id }) { verse ->
-            if (showOnlyVerses) {
-                ReadOnlyVerseCard(
-                    verse   = verse,
-                    onClick = { onVerseClick(verse.chapterNumber, verse.verseNumber) }
-                )
-            } else {
-                FullVerseCard(
-                    verse          = verse,
-                    onVerseClick   = { onVerseClick(verse.chapterNumber, verse.verseNumber) },
-                    onBookmarkClick = { /* bookmark managed in VerseScreen */ }
-                )
+@Composable
+private fun VerseCard(verse: Verse, isHindi: Boolean, sanskritOnly: Boolean, onClick: () -> Unit, onBookmark: () -> Unit) {
+    GitaCard(Side, onClick) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Pill(verse.id, color = tileColor(verse.verseNumber - 1), contentColor = Ink)
+                Spacer(Modifier.weight(1f))
+                BookmarkIconButton(verse.isBookmarked, onBookmark, Modifier.offset(x = 12.dp))
+            }
+            Text(cleanSanskrit(verse.sanskritText), style = MaterialTheme.typography.titleMedium.copy(lineHeight = 28.sp))
+            if (!sanskritOnly) {
+                Spacer(Modifier.height(8.dp))
+                Text(cleanTranslation(if (isHindi) verse.translationHi else verse.translation),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-// ── Read-only card — just Sanskrit + verse number ─────────────────────────────
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReadOnlyVerseCard(verse: Verse, onClick: () -> Unit) {
-    Card(
-        onClick   = onClick,
-        modifier  = Modifier.fillMaxWidth(),
-        shape     = RoundedCornerShape(14.dp),
-        colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(0.dp),
-        border    = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Verse number pill
-            Surface(
-                shape  = RoundedCornerShape(8.dp),
-                color  = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.width(34.dp)
-            ) {
-                Text(
-                    text  = "${verse.verseNumber}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                )
+private fun VersePicker(chapter: Chapter, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    ModalBottomSheet(onDismiss) {
+        Text(stringResource(R.string.chapter_go_to_verse), style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp))
+        LazyVerticalGrid(
+            GridCells.Adaptive(52.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(chapter.verseCount) { index ->
+                val verse = index + 1
+                val read = verse <= chapter.lastReadVerse
+                Box(
+                    Modifier.height(48.dp).clip(RoundedCornerShape(14.dp))
+                        .background(if (read) LocalScene.current.vivid else MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable { onPick(verse) },
+                    Alignment.Center
+                ) {
+                    Text("$verse", style = MaterialTheme.typography.labelLarge,
+                        color = if (read) Ink else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Text(
-                text     = verse.sanskritText,
-                style    = MaterialTheme.typography.bodyMedium,
-                color    = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
         }
-    }
-}
-
-// ── Full verse card — Sanskrit + translation preview ──────────────────────────
-
-@Composable
-private fun FullVerseCard(
-    verse: Verse,
-    onVerseClick: () -> Unit,
-    onBookmarkClick: () -> Unit
-) {
-    Card(
-        onClick   = onVerseClick,
-        modifier  = Modifier.fillMaxWidth(),
-        shape     = RoundedCornerShape(16.dp),
-        colors    = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(0.dp),
-        border    = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("${verse.chapterNumber}.${verse.verseNumber}",
-                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                BookmarkIconButton(isBookmarked = verse.isBookmarked, onClick = onBookmarkClick)
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(verse.sanskritText, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(8.dp))
-            Text(verse.translation, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3,
-                overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-// ── Chapter header section ────────────────────────────────────────────────────
-
-@Composable
-private fun ChapterHeaderSection(chapter: Chapter) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        val chapterLabel = stringResource(R.string.label_chapter)
-        Text("$chapterLabel ${chapter.number}", style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(4.dp))
-        Text(chapter.nameTransliterated, style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(2.dp))
-        Text(chapter.nameSanskrit, style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(2.dp))
-        Text(chapter.nameMeaning, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        Text(chapter.summary, style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
-        if (chapter.isStarted) {
-            Spacer(Modifier.height(14.dp))
-            ReadingProgressBar(progress = chapter.readingProgressPercent, modifier = Modifier.fillMaxWidth())
-        }
-        Spacer(Modifier.height(4.dp))
-        val verseLabel = stringResource(R.string.label_verse)
-        Text("${chapter.verseCount} $verseLabel", style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -93,7 +93,7 @@ class GitaApplication : Application(), Configuration.Provider {
         appScope.launch {
             val prefs = preferencesManager.readingPreferences.first()
             if (prefs.dailyReminderEnabled) {
-                notificationScheduler.schedule(prefs.reminderHour, prefs.reminderMinute)
+                notificationScheduler.schedule(prefs.reminderHour, prefs.reminderMinute, replace = false)
             } else {
                 notificationScheduler.cancel()
             }

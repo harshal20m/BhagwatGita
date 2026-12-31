@@ -1,0 +1,266 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "7d70149d3dae5d0285395dd1001b81c7",
+    "entities": [
+      {
+        "tableName": "chapters",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`chapter_number` INTEGER NOT NULL, `name_transliterated` TEXT NOT NULL, `name_sanskrit` TEXT NOT NULL, `name_meaning` TEXT NOT NULL, `summary` TEXT NOT NULL, `verse_count` INTEGER NOT NULL, PRIMARY KEY(`chapter_number`))",
+        "fields": [
+          {
+            "fieldPath": "chapterNumber",
+            "columnName": "chapter_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameTransliterated",
+            "columnName": "name_transliterated",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameSanskrit",
+            "columnName": "name_sanskrit",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nameMeaning",
+            "columnName": "name_meaning",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verseCount",
+            "columnName": "verse_count",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "chapter_number"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "verses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`verse_id` TEXT NOT NULL, `chapter_number` INTEGER NOT NULL, `verse_number` INTEGER NOT NULL, `sanskrit_text` TEXT NOT NULL, `transliteration` TEXT NOT NULL, `word_meanings` TEXT NOT NULL, `translation` TEXT NOT NULL, `translation_hi` TEXT NOT NULL, `commentary` TEXT NOT NULL, PRIMARY KEY(`verse_id`), FOREIGN KEY(`chapter_number`) REFERENCES `chapters`(`chapter_number`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "verseId",
+            "columnName": "verse_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chapterNumber",
+            "columnName": "chapter_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verseNumber",
+            "columnName": "verse_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sanskritText",
+            "columnName": "sanskrit_text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "transliteration",
+            "columnName": "transliteration",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wordMeanings",
+            "columnName": "word_meanings",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translation",
+            "columnName": "translation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "translationHi",
+            "columnName": "translation_hi",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commentary",
+            "columnName": "commentary",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "verse_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_verses_chapter_number",
+            "unique": false,
+            "columnNames": [
+              "chapter_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_verses_chapter_number` ON `${TABLE_NAME}` (`chapter_number`)"
+          },
+          {
+            "name": "index_verses_chapter_number_verse_number",
+            "unique": true,
+            "columnNames": [
+              "chapter_number",
+              "verse_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_verses_chapter_number_verse_number` ON `${TABLE_NAME}` (`chapter_number`, `verse_number`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "chapters",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "chapter_number"
+            ],
+            "referencedColumns": [
+              "chapter_number"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "bookmarks",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`verse_id` TEXT NOT NULL, `bookmarked_at` INTEGER NOT NULL, PRIMARY KEY(`verse_id`), FOREIGN KEY(`verse_id`) REFERENCES `verses`(`verse_id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "verseId",
+            "columnName": "verse_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "bookmarkedAt",
+            "columnName": "bookmarked_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "verse_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bookmarks_verse_id",
+            "unique": true,
+            "columnNames": [
+              "verse_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_bookmarks_verse_id` ON `${TABLE_NAME}` (`verse_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "verses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "verse_id"
+            ],
+            "referencedColumns": [
+              "verse_id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "reading_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`chapter_number` INTEGER NOT NULL, `last_read_verse_number` INTEGER NOT NULL, `last_read_at` INTEGER NOT NULL, PRIMARY KEY(`chapter_number`), FOREIGN KEY(`chapter_number`) REFERENCES `chapters`(`chapter_number`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "chapterNumber",
+            "columnName": "chapter_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastReadVerseNumber",
+            "columnName": "last_read_verse_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastReadAt",
+            "columnName": "last_read_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "chapter_number"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_reading_progress_chapter_number",
+            "unique": true,
+            "columnNames": [
+              "chapter_number"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_reading_progress_chapter_number` ON `${TABLE_NAME}` (`chapter_number`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "chapters",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "chapter_number"
+            ],
+            "referencedColumns": [
+              "chapter_number"
+            ]
+          }
+        ]
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d70149d3dae5d0285395dd1001b81c7')"
+    ]
+  }
+}

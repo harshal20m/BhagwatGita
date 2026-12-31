@@ -13,8 +13,8 @@ interface BookmarkDao {
 
     @Query("""
         SELECT b.verse_id, v.chapter_number, v.verse_number,
-               c.name_transliterated AS chapter_name,
-               v.sanskrit_text, v.translation, b.bookmarked_at
+               c.name_transliterated AS chapter_name, c.name_sanskrit AS chapter_name_hi,
+               v.sanskrit_text, v.translation, v.translation_hi, b.bookmarked_at
         FROM bookmarks b
         INNER JOIN verses v   ON b.verse_id = v.verse_id
         INNER JOIN chapters c ON v.chapter_number = c.chapter_number
@@ -40,7 +40,9 @@ data class BookmarkRow(
     @ColumnInfo(name = "chapter_number")       val chapterNumber: Int,
     @ColumnInfo(name = "verse_number")         val verseNumber: Int,
     @ColumnInfo(name = "chapter_name")         val chapterName: String,
+    @ColumnInfo(name = "chapter_name_hi")      val chapterNameHi: String,
     @ColumnInfo(name = "sanskrit_text")        val sanskritText: String,
     @ColumnInfo(name = "translation")          val translation: String,
+    @ColumnInfo(name = "translation_hi")       val translationHi: String,
     @ColumnInfo(name = "bookmarked_at")        val bookmarkedAt: Long
 )

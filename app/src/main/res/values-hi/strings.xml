@@ -6,6 +6,7 @@
     <!-- Navigation -->
     <string name="nav_home">होम</string>
     <string name="nav_bookmarks">बुकमार्क</string>
+    <string name="nav_saved">बुकमार्क</string>
     <string name="nav_search">खोजें</string>
     <string name="nav_profile">प्रोफ़ाइल</string>
     <string name="action_back">पीछे</string>
@@ -106,8 +107,8 @@
     <string name="font_size_extra_large">बहुत बड़ा</string>
     <string name="setting_transliteration">उच्चारण दिखाएं</string>
     <string name="setting_word_meanings">शब्द अर्थ दिखाएं</string>
-    <string name="setting_commentary">टीका दिखाएं (हिन्दी)</string>
-    <string name="setting_focus_mode">एकाग्रता मोड (Focus Mode)</string>
+    <string name="setting_commentary">भावार्थ दिखाएं</string>
+    <string name="setting_focus_mode">एकाग्रता मोड</string>
     <string name="setting_focus_mode_desc">बिना किसी व्यवधान के पढ़ने के लिए</string>
     <string name="setting_app_theme">ऐप थीम</string>
     <string name="setting_theme_mode">थीम मोड</string>
@@ -128,7 +129,7 @@
     <string name="app_info_verses">७०१ श्लोक · १८ अध्याय · पूरी तरह ऑफ़लाइन</string>
     <string name="app_developer">डेवलपर: हर्षल माली</string>
     <string name="app_developer_handle">\@20harshal</string>
-    <string name="app_version">संस्करण २.३</string>
+    <string name="app_version">संस्करण %1$s</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">दैनिक गीता स्मरण</string>
@@ -139,5 +140,63 @@
     <!-- Widget -->
     <string name="widget_description">भगवद गीता से आज का श्लोक दिखाता है</string>
     <string name="widget_tap_hint">पढ़ने के लिए क्लिक करें →</string>
+    <string name="life_widget_description">आपकी जीवन यात्रा को बिंदुओं में दिखाता है</string>
     <string name="widget_header">आज का श्लोक</string>
+
+    <!-- Redesigned layout -->
+    <string name="home_greeting">नमस्ते 🙏</string>
+    <string name="home_greeting_name">नमस्ते, %1$s 🙏</string>
+    <string name="home_start_title">अपनी यात्रा शुरू करें</string>
+    <string name="home_progress_read">गीता का %1$d%% पढ़ा</string>
+    <string name="action_start">पढ़ना शुरू करें</string>
+    <string name="action_continue">जारी रखें</string>
+    <string name="action_continue_at">श्लोक %1$d से जारी रखें</string>
+    <string name="chapter_go_to_verse">श्लोक पर जाएँ</string>
+    <string name="chapter_sanskrit_only">केवल संस्कृत</string>
+    <string name="chapter_next">अगला अध्याय</string>
+    <string name="tab_translation">अर्थ</string>
+    <string name="tab_words">शब्द</string>
+    <string name="tab_commentary">भावार्थ</string>
+    <string name="commentary_none">इस श्लोक की टीका उपलब्ध नहीं है।</string>
+    <string name="commentary_hindi">हिन्दी अनुवाद</string>
+    <string name="reading_options">पठन विकल्प</string>
+    <string name="search_try">यह खोजकर देखें</string>
+    <string-array name="search_suggestions">
+        <item>कर्म</item><item>आत्मा</item><item>भक्ति</item><item>ज्ञान</item>
+        <item>धर्म</item><item>योग</item><item>शान्ति</item><item>मन</item>
+    </string-array>
+    <string name="section_life">जीवन यात्रा</string>
+    <string name="setting_life">जीवन यात्रा दिखाएं</string>
+    <string name="setting_life_desc">अपने दिन, महीने और वर्ष बिंदुओं में देखें</string>
+    <string name="life_days">दिन</string>
+    <string name="life_months">महीने</string>
+    <string name="life_years">वर्ष</string>
+    <string name="life_max_years">जीवन अवधि: %1$d वर्ष</string>
+    <string name="rashi_tab_birth">जन्म</string>
+    <string name="rashi_tab_name">नाम</string>
+    <string name="rashi_title">आपकी राशि</string>
+    <string name="rashi_choose">राशि चुनें</string>
+    <string name="rashi_auto">स्वचालित (जन्म तिथि से)</string>
+    <string name="section_appearance">रूप-रंग</string>
+    <string name="section_about">ऐप के बारे में</string>
+    <string name="reminder_permission_denied">स्मरण पाने के लिए सिस्टम सेटिंग्स में सूचनाओं की अनुमति दें।</string>
+    <string name="bookmark_removed">बुकमार्क हटाया गया</string>
+    <string name="action_undo">वापस लाएं</string>
+    <string name="home_streak_start">आज एक श्लोक पढ़ें और सिलसिला शुरू करें</string>
+    <string name="home_gita_read">गीता पढ़ी</string>
+    <string name="home_path_title">गीता में आपकी यात्रा</string>
+    <string name="home_you_are_here">आप यहाँ हैं</string>
+    <plurals name="home_streak">
+        <item quantity="one">लगातार %1$d दिन</item>
+        <item quantity="other">लगातार %1$d दिन</item>
+    </plurals>
+    <string name="life_widget_label">जीवन सूचक (90 वर्ष)</string>
+    <!-- Recite -->
+    <string name="recite_title">श्लोक पाठ</string>
+    <string name="recite_desc">केवल श्लोक, पुस्तक की तरह पलटने वाले पन्नों पर</string>
+    <string name="recite_start">केवल श्लोक पाठ करें</string>
+    <string name="recite_page_prev">पिछला पन्ना</string>
+    <string name="recite_choose_chapter">अध्याय चुनें</string>
+    <string name="recite_transliteration">अंग्रेज़ी अक्षरों में भी दिखाएं</string>
+    <string name="app_sources">हिन्दी भावार्थ: “Bhagavad Gita with life lessons”, anuragkumar1212, Kaggle, Apache 2.0 (संशोधित)</string>
 </resources>

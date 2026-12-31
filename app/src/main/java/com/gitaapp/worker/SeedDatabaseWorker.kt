@@ -79,7 +79,7 @@ class SeedDatabaseWorker @AssistedInject constructor(
                         sanskrit = verse.sanskritText,
                         translationEn = verse.translation,
                         translationHi = verse.translationHi,
-                        language = "ENGLISH", // Default
+                        language = "HINDI", // Default
                         isBookmarked = false,
                         updateDay = today
                     )

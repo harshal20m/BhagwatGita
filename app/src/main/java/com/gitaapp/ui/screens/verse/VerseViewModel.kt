@@ -6,6 +6,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gitaapp.core.di.PreferencesManager
 import com.gitaapp.core.repository.GitaRepository
+import com.gitaapp.core.repository.HindiContent
+import com.gitaapp.data.model.AppLanguage
+import com.gitaapp.data.model.FontSize
+import com.gitaapp.data.model.HindiVerse
 import com.gitaapp.data.model.ReadingPreferences
 import com.gitaapp.data.model.Verse
 import com.gitaapp.ui.navigation.Screen
@@ -23,7 +27,9 @@ sealed interface VerseUiState {
         val verse: Verse,
         val chapterName: String,
         val totalVersesInChapter: Int,
-        val preferences: ReadingPreferences
+        val preferences: ReadingPreferences,
+        /** Explanation and word meanings in Hindi, or null when the app is in English. */
+        val hindi: HindiVerse?
     ) : VerseUiState
     data class Error(val message: String) : VerseUiState
 }
@@ -32,6 +38,7 @@ sealed interface VerseUiState {
 class VerseViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: GitaRepository,
+    private val hindiContent: HindiContent,
     private val preferencesManager: PreferencesManager
 ) : ViewModel() {
 
@@ -45,7 +52,11 @@ class VerseViewModel @Inject constructor(
         preferencesManager.readingPreferences
     ) { verse, chapter, prefs ->
         if (verse == null || chapter == null) VerseUiState.Loading
-        else VerseUiState.Success(verse, chapter.nameTransliterated, chapter.verseCount, prefs)
+        else {
+            val isHindi = prefs.language == AppLanguage.HINDI
+            VerseUiState.Success(verse, if (isHindi) chapter.nameSanskrit else chapter.nameTransliterated, chapter.verseCount, prefs,
+                if (isHindi) hindiContent.chapter(chapterNumber).verses[verseNumber - 1] else null)
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VerseUiState.Loading)
 
     // ── Auto-next countdown ───────────────────────────────────────────────────
@@ -59,7 +70,10 @@ class VerseViewModel @Inject constructor(
     private var autoNextJob: Job? = null
 
     init {
-        viewModelScope.launch { repository.updateReadingProgress(chapterNumber, verseNumber) }
+        viewModelScope.launch {
+            repository.updateReadingProgress(chapterNumber, verseNumber)
+            preferencesManager.recordReadingDay()
+        }
         // Start auto-next if enabled
         viewModelScope.launch {
             preferencesManager.readingPreferences.collect { prefs ->
@@ -98,6 +112,12 @@ class VerseViewModel @Inject constructor(
     }
 
     fun toggleBookmark() { viewModelScope.launch { repository.toggleBookmark(verseId) } }
+
+    fun setFontSize(size: FontSize) { viewModelScope.launch { preferencesManager.setFontSize(size) } }
+
+    fun setShowTransliteration(show: Boolean) {
+        viewModelScope.launch { preferencesManager.setShowTransliteration(show) }
+    }
 
     fun toggleFocusMode() {
         viewModelScope.launch {

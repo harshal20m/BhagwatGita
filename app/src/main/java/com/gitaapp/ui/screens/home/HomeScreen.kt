@@ -1,376 +1,227 @@
 package com.gitaapp.ui.screens.home
 
-import androidx.compose.animation.*
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.*
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.res.stringResource
 import com.gitaapp.R
 import com.gitaapp.data.model.AppLanguage
 import com.gitaapp.data.model.Chapter
-import com.gitaapp.data.model.ReadingProgress
+import com.gitaapp.data.model.DayMark
 import com.gitaapp.data.model.Verse
-import com.gitaapp.ui.components.ChapterCardShimmer
-import com.gitaapp.ui.components.EmptyState
+import com.gitaapp.data.model.cleanSanskrit
+import com.gitaapp.data.model.cleanTranslation
+import com.gitaapp.ui.components.*
+import com.gitaapp.ui.theme.Ink
+import com.gitaapp.ui.theme.LocalScene
+import com.gitaapp.ui.theme.tileColor
+import kotlinx.coroutines.launch
+import java.time.format.TextStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val Side = Modifier.padding(horizontal = 20.dp)
+
 @Composable
 fun HomeScreen(
     onChapterClick: (Int) -> Unit,
-    onContinueReading: (Int, Int) -> Unit,
-    onVerseInChapterClick: (Int, Int) -> Unit,
+    onVerseClick: (Int, Int) -> Unit,
+    onSavedClick: () -> Unit,
+    onReciteClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState       by viewModel.uiState.collectAsStateWithLifecycle()
     val verseOfTheDay by viewModel.verseOfTheDay.collectAsStateWithLifecycle()
+    val isHindi   = uiState.language == AppLanguage.HINDI
+    val chapters  = (uiState.chaptersState as? ChaptersState.Success)?.chapters.orEmpty()
+    val last      = uiState.lastReadProgress
+    val current   = chapters.firstOrNull { it.number == (last?.chapterNumber ?: 1) }
+    val listState = rememberLazyListState()
+    val scope     = rememberCoroutineScope()
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-    val isScrolling by remember { derivedStateOf { scrollBehavior.state.contentOffset != 0f && scrollBehavior.state.heightOffset != 0f && scrollBehavior.state.heightOffset != scrollBehavior.state.heightOffsetLimit } }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            item(key = "top") {
+                Top(uiState.userName) {
+                    if (current != null) HeroCard(current, last?.lastReadVerseNumber, isHindi) {
+                        onVerseClick(current.number, last?.lastReadVerseNumber ?: 1)
+                    }
+                }
+            }
+            if (chapters.isNotEmpty()) {
+                item(key = "streak") { StreakCard(uiState.streak, uiState.week, Side.padding(top = 14.dp)) }
+                item(key = "tiles") {
+                    Row(Side.padding(top = 14.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        NumberTile("${(uiState.overallProgress * 100).toInt()}%", stringResource(R.string.home_gita_read),
+                            Icons.Default.WbSunny, tileColor(0), Modifier.weight(1f)) {
+                            // The path starts after the last item above it.
+                            scope.launch { listState.animateScrollToItem(if (verseOfTheDay == null) 4 else 5) }
+                        }
+                        NumberTile("${uiState.savedCount}", stringResource(R.string.nav_saved),
+                            Icons.Default.Bookmark, tileColor(1), Modifier.weight(1f), onSavedClick)
+                    }
+                }
+            }
+            if (chapters.isNotEmpty()) item(key = "recite") {
+                ReciteTile(uiState.recitePlace, Side.padding(top = 14.dp), onReciteClick)
+            }
+            if (chapters.isNotEmpty()) verseOfTheDay?.let { verse ->
+                item(key = "votd") {
+                    VerseOfTheDayTile(verse, isHindi, viewModel::refreshVerseOfTheDay, Side.padding(top = 14.dp)) {
+                        onVerseClick(verse.chapterNumber, verse.verseNumber)
+                    }
+                }
+            }
+            when (val st = uiState.chaptersState) {
+                is ChaptersState.Success -> {
+                    item(key = "path_title") { PathTitle() }
+                    itemsIndexed(st.chapters, key = { _, it -> it.number }) { index, chapter ->
+                        PathStop(chapter, index, st.chapters.size, (current?.number ?: 1) - 1, isHindi) { onChapterClick(chapter.number) }
+                    }
+                    item(key = "path_end") {
+                        Spacer(Modifier.fillMaxWidth().height(pillNavSpace()).background(LocalScene.current.deep))
+                    }
+                }
+                is ChaptersState.Loading -> items(4, key = { "sh_$it" }) { ChapterCardShimmer(Side.padding(top = 14.dp)) }
+                is ChaptersState.Error -> item {
+                    EmptyState(Icons.Default.Warning, stringResource(R.string.error_load_chapters), st.message)
+                }
+            }
+        }
 
-    // This effect ensures the header snaps back when scrolling stops
-    LaunchedEffect(scrollBehavior.state.contentOffset) {
-        if (scrollBehavior.state.contentOffset == 0f) {
-            scrollBehavior.state.heightOffset = 0f
+        // Keeps the clock and battery readable once the sky has scrolled away.
+        val skyEnd = with(LocalDensity.current) { 240.dp.roundToPx() }
+        val scrolled by remember { derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > skyEnd
+        } }
+        AnimatedVisibility(scrolled, enter = fadeIn(), exit = fadeOut()) {
+            Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f)))
         }
     }
+}
 
-    var headerHeight by remember { mutableFloatStateOf(0f) }
+private fun Chapter.displayName(isHindi: Boolean) = if (isHindi) nameSanskrit else nameTransliterated
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-            val lazyListState = rememberLazyListState()
+/** The painted battlefield with the greeting in its sky; [hero] overlaps its lower edge. */
+@Composable
+private fun Top(name: String, hero: @Composable () -> Unit) {
+    val scene = LocalScene.current
+    val fontScale = LocalDensity.current.fontScale
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val height = statusBar + 296.dp + 70.dp * (fontScale - 1f).coerceIn(0f, 1f)
+    Box {
+        SceneArt(Modifier.fillMaxWidth().height(height))
+        Column(Side.padding(top = statusBar + 18.dp)) {
+            Text(
+                if (name.isBlank()) stringResource(R.string.home_greeting) else stringResource(R.string.home_greeting_name, name),
+                style = MaterialTheme.typography.titleMedium, color = scene.onSky, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, color = scene.onSky,
+                modifier = Modifier.semantics { heading() })
+        }
+        Box(Side.padding(top = height - 34.dp)) { hero() }
+    }
+}
 
-            // Automatically snap header back when scroll stops
-            LaunchedEffect(lazyListState.isScrollInProgress) {
-                if (!lazyListState.isScrollInProgress) {
-                    scrollBehavior.state.heightOffset = 0f
-                }
-            }
-
-            LazyColumn(
-                state         = lazyListState,
-                modifier      = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = with(LocalDensity.current) { headerHeight.toDp() } + 8.dp,
-                    bottom = 120.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // ── Continue reading ──────────────────────────────────────────────
-                uiState.lastReadProgress?.let { progress ->
-                    item(key = "continue") {
-                        ContinueReadingBanner(progress, onClick = {
-                            onContinueReading(progress.chapterNumber, progress.lastReadVerseNumber)
-                        }, modifier = Modifier.padding(horizontal = 16.dp))
-                    }
-                }
-
-                // ── Verse of the day ──────────────────────────────────────────────
-                verseOfTheDay?.let { verse ->
-                    item(key = "votd") {
-                        val translation = if (uiState.language == AppLanguage.HINDI) verse.translationHi else verse.translation
-                        VerseOfTheDayCard(
-                            verse       = verse,
-                            translation = translation,
-                            onRefresh   = viewModel::refreshVerseOfTheDay,
-                            onClick     = { onContinueReading(verse.chapterNumber, verse.verseNumber) },
-                            modifier    = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                }
-
-                // ── Dot-matrix chapter navigator ──────────────────────────────────
-                when (val st = uiState.chaptersState) {
-                    is ChaptersState.Success -> {
-                        item(key = "chapter_nav_header") {
-                            Text(stringResource(R.string.home_navigate_chapters),
-                                style    = MaterialTheme.typography.titleMedium,
-                                color    = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
-                        }
-                        item(key = "dot_matrix") {
-                            ChapterDotMatrix(
-                                chapters         = st.chapters,
-                                onChapterClick   = onChapterClick,
-                                onVerseClick     = onVerseInChapterClick,
-                                modifier         = Modifier.padding(horizontal = 16.dp)
-                            )
-                        }
-                        item(key = "chapters_list_header") {
-                            Text(stringResource(R.string.home_chapters_header),
-                                style    = MaterialTheme.typography.titleMedium,
-                                color    = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
-                        }
-                        items(items = st.chapters, key = { it.number }) { chapter ->
-                            ChapterRowCard(chapter = chapter, onClick = { onChapterClick(chapter.number) },
-                                modifier = Modifier.padding(horizontal = 16.dp))
-                        }
-                    }
-                    is ChaptersState.Loading -> {
-                        items(count = 6, key = { "sh_$it" }) {
-                            ChapterCardShimmer(modifier = Modifier.padding(horizontal = 16.dp))
-                        }
-                    }
-                    is ChaptersState.Error -> item {
-                        EmptyState("🕉", stringResource(R.string.error_load_chapters), st.message)
-                    }
-                }
-            }
-
-            // Smoothly hiding header
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer { translationY = scrollBehavior.state.heightOffset }
-                    .onGloballyPositioned { layoutCoordinates ->
-                        val height = layoutCoordinates.size.height.toFloat()
-                        headerHeight = height
-                        if (scrollBehavior.state.heightOffsetLimit != -height) {
-                            scrollBehavior.state.heightOffsetLimit = -height
-                        }
-                    }
-            ) {
-                Column(modifier = Modifier.statusBarsPadding().padding(top = 16.dp, bottom = 12.dp)) {
-                    GitaHeader(overallProgress = uiState.overallProgress)
+/** The one main action on the screen: start, or pick up where you left off. */
+@Composable
+private fun HeroCard(chapter: Chapter, verse: Int?, isHindi: Boolean, onClick: () -> Unit) {
+    Chunky(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), depth = 7.dp) {
+        Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text(stringResource(if (verse == null) R.string.home_start_title else R.string.home_continue_reading),
+                style = MaterialTheme.typography.titleSmall)
+            Text(chapter.displayName(isHindi), style = MaterialTheme.typography.headlineMedium)
+            Text("${stringResource(R.string.label_chapter)} ${chapter.number} · ${stringResource(R.string.label_verse)} ${verse ?: 1}",
+                style = MaterialTheme.typography.titleSmall)
+            if (verse != null) ChunkyProgress(chapter.readingProgressPercent, Modifier.padding(top = 12.dp),
+                color = Ink, track = Ink.copy(alpha = 0.18f))
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.fillMaxWidth().background(Ink, RoundedCornerShape(18.dp)), Alignment.Center) {
+                CompositionLocalWhite {
+                    ButtonLabel(stringResource(if (verse == null) R.string.action_start else R.string.action_continue),
+                        Icons.AutoMirrored.Filled.ArrowForward)
                 }
             }
         }
     }
 }
 
-// ── Header ────────────────────────────────────────────────────────────────────
-
+/** Days in a row, and which days of this week had some reading. */
 @Composable
-private fun GitaHeader(overallProgress: Float) {
-    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-        Text("श्रीमद्भगवद्गीता",
-            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        Text("Bhagavad Gita",
-            style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold)
-        if (overallProgress > 0f) {
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LinearProgressIndicator(
-                    progress  = { overallProgress },
-                    modifier  = Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)),
-                    color     = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primaryContainer,
-                    strokeCap = StrokeCap.Round
-                )
-                Text("${(overallProgress * 100).toInt()}%",
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+private fun StreakCard(streak: Int, week: List<DayMark>, modifier: Modifier) {
+    val vivid  = LocalScene.current.vivid
+    val locale = LocalConfiguration.current.locales[0]
+    GitaCard(modifier) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocalFireDepartment, null, Modifier.size(28.dp),
+                    tint = if (streak > 0) Color(0xFFFF6B3D) else MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(10.dp))
+                Text(if (streak > 0) pluralStringResource(R.plurals.home_streak, streak, streak) else stringResource(R.string.home_streak_start),
+                    style = if (streak > 0) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
             }
-        }
-    }
-}
-
-// ── Continue Reading Banner ───────────────────────────────────────────────────
-
-@Composable
-private fun ContinueReadingBanner(progress: ReadingProgress, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-        elevation = CardDefaults.cardElevation(0.dp)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_continue_reading), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f))
-                Spacer(Modifier.height(2.dp))
-                val chapterText = stringResource(R.string.label_chapter)
-                val verseText = stringResource(R.string.label_verse)
-                Text("$chapterText ${progress.chapterNumber} · $verseText ${progress.lastReadVerseNumber}",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress  = { progress.progressPercent },
-                    modifier  = Modifier.fillMaxWidth(0.7f).height(4.dp).clip(RoundedCornerShape(2.dp)),
-                    color     = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                    strokeCap = StrokeCap.Round)
-            }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-// ── Verse of the Day ──────────────────────────────────────────────────────────
-
-@Composable
-private fun VerseOfTheDayCard(
-    verse: Verse,
-    translation: String,
-    onRefresh: () -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        elevation = CardDefaults.cardElevation(0.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.home_verse_of_the_day), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f))
-                }
-                IconButton(onClick = onRefresh, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.Refresh, null, tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(16.dp))
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Text("${verse.chapterNumber}.${verse.verseNumber}", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary)
-            Spacer(Modifier.height(4.dp))
-            // Sanskrit — no maxLines clip
-            Text(verse.sanskritText, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.15f))
-            Spacer(Modifier.height(10.dp))
-            // Full translation (Hindi/English based on settings)
-            Text(translation, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f))
-        }
-    }
-}
-
-// ── Chapter Dot Matrix Navigator ──────────────────────────────────────────────
-
-@Composable
-private fun ChapterDotMatrix(
-    chapters: List<Chapter>,
-    onChapterClick: (Int) -> Unit,
-    onVerseClick: (Int, Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var expandedChapter by remember { mutableIntStateOf(-1) }
-
-    Card(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(0.dp)) {
-        Column(Modifier.padding(16.dp)) {
-            // Chapter dots row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                chapters.forEach { chapter ->
-                    val isExpanded  = expandedChapter == chapter.number
-                    val isStarted   = chapter.isStarted
-                    val isComplete  = chapter.readingProgressPercent >= 1f
-                    val alpha by animateFloatAsState(if (isExpanded) 1f else 0.85f, label = "dotAlpha")
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            expandedChapter = if (isExpanded) -1 else chapter.number
-                        }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                week.forEach { day ->
+                    val shape = RoundedCornerShape(12.dp)
+                    val fill  = if (day.isRead) vivid else MaterialTheme.colorScheme.surfaceContainerHighest
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 42.dp)
+                            .then(if (day.isToday) Modifier.background(MaterialTheme.colorScheme.onSurface, shape).padding(2.5.dp) else Modifier)
+                            .background(fill, RoundedCornerShape(if (day.isToday) 10.dp else 12.dp)),
+                        Alignment.Center
                     ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(if (isExpanded) 42.dp else 36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    when {
-                                        isComplete  -> MaterialTheme.colorScheme.primary
-                                        isStarted   -> MaterialTheme.colorScheme.primaryContainer
-                                        isExpanded  -> MaterialTheme.colorScheme.secondaryContainer
-                                        else        -> MaterialTheme.colorScheme.surfaceVariant
-                                    }
-                                )
-                                .alpha(alpha)
-                        ) {
-                            Text(
-                                text  = chapter.number.toString(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (isExpanded) FontWeight.Bold else FontWeight.Normal,
-                                color = when {
-                                    isComplete -> MaterialTheme.colorScheme.onPrimary
-                                    isStarted  -> MaterialTheme.colorScheme.onPrimaryContainer
-                                    else       -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                        if (isStarted && !isComplete) {
-                            Spacer(Modifier.height(3.dp))
-                            Box(Modifier.size(4.dp).clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary))
-                        }
-                    }
-                }
-            }
-
-            // Expandable verse dots for selected chapter
-            val selected = chapters.firstOrNull { it.number == expandedChapter }
-            AnimatedVisibility(
-                visible = selected != null,
-                enter = expandVertically(tween(250)) + fadeIn(tween(200)),
-                exit  = shrinkVertically(tween(200)) + fadeOut(tween(150))
-            ) {
-                selected?.let { ch ->
-                    Column {
-                        Spacer(Modifier.height(14.dp))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()) {
-                            Column {
-                                Text(ch.nameTransliterated, style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface)
-                                Text(ch.nameSanskrit, style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary)
-                            }
-                            TextButton(onClick = { onChapterClick(ch.number) }) {
-                                Text(stringResource(R.string.action_open), style = MaterialTheme.typography.labelMedium)
-                                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(14.dp))
-                            }
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        // Verse dot matrix — all verses as small tappable dots
-                        VerseDotGrid(
-                            chapter      = ch,
-                            onVerseClick = { v -> onVerseClick(ch.number, v) }
-                        )
+                        Text(day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale), style = MaterialTheme.typography.titleSmall,
+                            color = if (day.isRead) Ink else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
             }
@@ -378,84 +229,133 @@ private fun ChapterDotMatrix(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VerseDotGrid(chapter: Chapter, onVerseClick: (Int) -> Unit) {
-    val lastRead = (chapter.readingProgressPercent * chapter.verseCount).toInt()
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement   = Arrangement.spacedBy(6.dp),
-        modifier              = Modifier.fillMaxWidth()
-    ) {
-        (1..chapter.verseCount).forEach { v ->
-            val isRead = v <= lastRead
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(
-                        if (isRead) MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    )
-                    .clickable { onVerseClick(v) }
-            ) {
-                Text(
-                    text  = v.toString(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (isRead) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+private fun NumberTile(number: String, label: String, icon: ImageVector, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    TileCard(color, modifier.fillMaxHeight(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Icon(icon, null, Modifier.size(22.dp))
         }
-    }
-    Spacer(Modifier.height(4.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        LegendDot(MaterialTheme.colorScheme.primary, stringResource(R.string.legend_read))
-        LegendDot(MaterialTheme.colorScheme.surfaceVariant, stringResource(R.string.legend_unread))
-    }
-    Spacer(Modifier.height(4.dp))
-}
-
-@Composable
-private fun LegendDot(color: androidx.compose.ui.graphics.Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(number, style = MaterialTheme.typography.displayMedium, maxLines = 1)
     }
 }
 
-// ── Chapter Row Card (compact list) ──────────────────────────────────────────
-
+/** Opens the book of shlokas where it was closed. */
 @Composable
-private fun ChapterRowCard(chapter: Chapter, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(0.dp)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center) {
-                Text(chapter.number.toString(), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-            Spacer(Modifier.width(12.dp))
+private fun ReciteTile(place: Pair<Int, Int>?, modifier: Modifier, onClick: () -> Unit) {
+    TileCard(tileColor(5), modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(34.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text(chapter.nameTransliterated, style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(chapter.nameSanskrit, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.recite_title), style = MaterialTheme.typography.titleLarge)
+                Text(if (place == null) stringResource(R.string.recite_desc)
+                     else "${stringResource(R.string.label_chapter)} ${place.first} · ${stringResource(R.string.label_verse)} ${place.second.coerceAtLeast(1)}",
+                    style = MaterialTheme.typography.bodyMedium)
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("${chapter.verseCount}v", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (chapter.isStarted) {
-                    Spacer(Modifier.height(4.dp))
-                    Text("${(chapter.readingProgressPercent * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun VerseOfTheDayTile(verse: Verse, isHindi: Boolean, onRefresh: () -> Unit, modifier: Modifier, onClick: () -> Unit) {
+    TileCard(tileColor(2), modifier.fillMaxWidth(), onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.AutoAwesome, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.home_verse_of_the_day), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            IconButton(onRefresh, Modifier.offset(x = 10.dp, y = (-6).dp)) {
+                Icon(Icons.Default.Refresh, stringResource(R.string.home_refresh_verse), Modifier.size(22.dp))
+            }
+        }
+        Text(cleanSanskrit(verse.sanskritText), style = MaterialTheme.typography.titleMedium.copy(lineHeight = MaterialTheme.typography.titleLarge.lineHeight))
+        Spacer(Modifier.height(10.dp))
+        Text(cleanTranslation(if (isHindi) verse.translationHi else verse.translation),
+            style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(12.dp))
+        Pill(stringResource(R.string.verse_label, verse.id), color = Ink, contentColor = Color.White)
+    }
+}
+
+// ── The path: 18 chapters as stops across the field ───────────────────────────
+
+@Composable
+private fun PathTitle() {
+    val scene = LocalScene.current
+    Column(Modifier.padding(top = 10.dp)) {
+        HillsEdge(scene.deep, Modifier.fillMaxWidth().height(110.dp))
+        Column(Modifier.fillMaxWidth().background(scene.deep).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)) {
+            Text(stringResource(R.string.home_path_title), style = MaterialTheme.typography.headlineMedium, color = Color.White,
+                modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.home_all_chapters), style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.8f))
+        }
+    }
+}
+
+/** Where the stops stand across the width; the pattern repeats down the path. */
+private val StopX = floatArrayOf(0.17f, 0.34f, 0.66f, 0.83f, 0.66f, 0.34f)
+private fun stopX(index: Int) = StopX[index % StopX.size]
+
+@Composable
+private fun PathStop(chapter: Chapter, index: Int, count: Int, currentIndex: Int, isHindi: Boolean, onClick: () -> Unit) {
+    val scene  = LocalScene.current
+    val source = remember { MutableInteractionSource() }
+    val isCurrent = index == currentIndex
+    val isDone    = chapter.readingProgressPercent >= 1f
+    val percent   = (chapter.readingProgressPercent * 100).toInt()
+    val status    = if (isDone) stringResource(R.string.legend_read) else "$percent%"
+    val rowHeight = 116.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(rowHeight).background(scene.deep)
+            .drawBehind {
+                clipRect {
+                    fun x(i: Int) = size.width * stopX(i)
+                    fun leg(from: Int, startY: Float) {
+                        val half = size.height / 2
+                        val curve = Path().apply {
+                            moveTo(x(from), startY)
+                            cubicTo(x(from), startY + half, x(from + 1), startY + half, x(from + 1), startY + size.height)
+                        }
+                        drawPath(curve, if (from < currentIndex) scene.vivid else Color.White.copy(alpha = 0.38f),
+                            style = Stroke(7.dp.toPx(), cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f, 16.dp.toPx()))))
+                    }
+                    if (index > 0) leg(index - 1, -size.height / 2)
+                    if (index < count - 1) leg(index, size.height / 2)
                 }
             }
+            .clickable(source, null, role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { stateDescription = status }
+    ) {
+        val node   = 80.dp
+        val center = maxWidth * stopX(index)
+        val labelOnRight = stopX(index) < 0.5f
+
+        Box(Modifier.align(Alignment.CenterStart).offset(x = center - node / 2).size(node), Alignment.Center) {
+            // A plain disc so the dots don't run through the gap between ring and button.
+            Spacer(Modifier.fillMaxSize().background(scene.deep, CircleShape))
+            if (chapter.readingProgressPercent > 0f && !isDone) ProgressRing(chapter.readingProgressPercent, Modifier.fillMaxSize(),
+                scene.vivid, Color.White.copy(alpha = 0.2f), 5.dp) { }
+            val face = when { isDone -> tileColor(0); isCurrent -> scene.vivid; else -> Color(0xFFFFF6E0) }
+            ChunkyFace(source, Modifier.size(58.dp, 63.dp), face, shape = CircleShape, depth = 5.dp) {
+                if (isDone) Icon(Icons.Default.Check, null, Modifier.size(30.dp))
+                else Text("${chapter.number}", style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+        Column(
+            Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(
+                start = if (labelOnRight) center + node / 2 + 8.dp else 16.dp,
+                end   = if (labelOnRight) 16.dp else maxWidth - center + node / 2 + 8.dp),
+            horizontalAlignment = if (labelOnRight) Alignment.Start else Alignment.End
+        ) {
+            val align = if (labelOnRight) TextAlign.Start else TextAlign.End
+            Text(chapter.displayName(isHindi), style = MaterialTheme.typography.titleMedium, color = Color.White, textAlign = align,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (isCurrent) Pill(stringResource(R.string.home_you_are_here), Modifier.padding(top = 4.dp), scene.vivid, Ink)
+            else Text(stringResource(R.string.chapter_verses_count, chapter.verseCount), style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.8f), textAlign = align)
         }
     }
 }

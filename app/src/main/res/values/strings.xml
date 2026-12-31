@@ -6,6 +6,7 @@
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_bookmarks">Bookmarks</string>
+    <string name="nav_saved">Saved</string>
     <string name="nav_search">Search</string>
     <string name="nav_profile">Profile</string>
     <string name="action_back">Back</string>
@@ -106,7 +107,7 @@
     <string name="font_size_extra_large">Extra Large</string>
     <string name="setting_transliteration">Show Transliteration</string>
     <string name="setting_word_meanings">Show Word Meanings</string>
-    <string name="setting_commentary">Show Commentary (Hindi)</string>
+    <string name="setting_commentary">Show Commentary</string>
     <string name="setting_focus_mode">Focus Mode</string>
     <string name="setting_focus_mode_desc">Hides transliteration &amp; word meanings for distraction-free reading</string>
     <string name="setting_app_theme">App Theme</string>
@@ -128,7 +129,7 @@
     <string name="app_info_verses">701 verses · 18 chapters · Fully offline</string>
     <string name="app_developer">Developer: Harshal Mali</string>
     <string name="app_developer_handle">\@20harshal</string>
-    <string name="app_version">Version 2.3</string>
+    <string name="app_version">Version %1$s</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Daily Gita Reminder</string>
@@ -141,4 +142,61 @@
     <string name="widget_tap_hint">Tap to read →</string>
     <string name="widget_header">Verse of the Day</string>
     <string name="life_widget_description">Visualization of your 90-year life progress</string>
-</resources>
+
+    <!-- Redesigned layout -->
+    <string name="home_greeting">Namaste 🙏</string>
+    <string name="home_greeting_name">Namaste, %1$s 🙏</string>
+    <string name="home_start_title">Begin your journey</string>
+    <string name="home_progress_read">%1$d%% of the Gita read</string>
+    <string name="action_start">Start reading</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_continue_at">Continue from verse %1$d</string>
+    <string name="chapter_go_to_verse">Go to verse</string>
+    <string name="chapter_sanskrit_only">Sanskrit only</string>
+    <string name="chapter_next">Next chapter</string>
+    <string name="tab_translation">Meaning</string>
+    <string name="tab_words">Words</string>
+    <string name="tab_commentary">Commentary</string>
+    <string name="commentary_none">No commentary is available for this verse.</string>
+    <string name="commentary_hindi">Hindi translation</string>
+    <string name="reading_options">Reading options</string>
+    <string name="search_try">Try searching for</string>
+    <string-array name="search_suggestions">
+        <item>duty</item><item>karma</item><item>soul</item><item>devotion</item>
+        <item>knowledge</item><item>peace</item><item>dharma</item><item>yoga</item>
+    </string-array>
+    <string name="section_life">Life journey</string>
+    <string name="setting_life">Show life journey</string>
+    <string name="setting_life_desc">See your days, months and years as dots</string>
+    <string name="life_days">Days</string>
+    <string name="life_months">Months</string>
+    <string name="life_years">Years</string>
+    <string name="life_max_years">Life span: %1$d years</string>
+    <string name="rashi_tab_birth">Birth</string>
+    <string name="rashi_tab_name">Name</string>
+    <string name="rashi_title">Your Rashi</string>
+    <string name="rashi_choose">Choose Rashi</string>
+    <string name="rashi_auto">Automatic (from date of birth)</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_about">About</string>
+    <string name="reminder_permission_denied">Allow notifications in system settings to get reminders.</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="action_undo">Undo</string>
+    <string name="home_streak_start">Read a verse today to start a streak</string>
+    <string name="home_gita_read">Gita read</string>
+    <string name="home_path_title">Your path through the Gita</string>
+    <string name="home_you_are_here">You are here</string>
+    <plurals name="home_streak">
+        <item quantity="one">%1$d day in a row</item>
+        <item quantity="other">%1$d days in a row</item>
+    </plurals>
+    <string name="life_widget_label">Life Indicator (90 Years)</string>
+    <!-- Recite -->
+    <string name="recite_title">Recite shlokas</string>
+    <string name="recite_desc">Only the shlokas, on pages that turn like a book</string>
+    <string name="recite_start">Recite shlokas only</string>
+    <string name="recite_page_prev">Previous page</string>
+    <string name="recite_choose_chapter">Choose a chapter</string>
+    <string name="recite_transliteration">Also show in English letters</string>
+    <string name="app_sources">Hindi explanations: “Bhagavad Gita with life lessons” by anuragkumar1212, Kaggle, Apache 2.0, corrected</string>
+</resources>

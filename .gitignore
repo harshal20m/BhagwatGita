@@ -36,3 +36,10 @@ Thumbs.db
 
 # Heap dumps
 *.hprof
+
+# Signing keys and finished releases
+*.jks
+*.keystore
+*.p12
+signing.properties
+release/
