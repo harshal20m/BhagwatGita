@@ -13,7 +13,7 @@
 
     <!--
         Splash screen theme using the AndroidX core-splashscreen library.
-        installSplashScreen() in MainActivity reads this theme.
+        installSplashScreen() in GitaActivity reads this theme.
     -->
     <style name="Theme.GitaApp.Starting" parent="Theme.SplashScreen">
         <!-- Splash icon background color — saffron gold -->

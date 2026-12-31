@@ -24,3 +24,4 @@ For the Play Store use `bundleRelease`, and first clear the rights to the Hindi 
 |---|---|---|---|
 | 2.2.0 | 1 | 2026-04-17 | GitHub |
 | 2.3.0 | 2 | 2026-12-31 | GitHub, new key |
+| 2.3.1 | 3 | 2026-12-31 | GitHub |

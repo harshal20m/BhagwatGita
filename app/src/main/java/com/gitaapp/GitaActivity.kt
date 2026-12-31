@@ -2,7 +2,9 @@ package com.gitaapp
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import com.gitaapp.core.di.PreferencesManager
 import com.gitaapp.data.model.ThemeMode
 import com.gitaapp.ui.navigation.GitaNavGraph
+import com.gitaapp.ui.components.AppLogo
 import com.gitaapp.ui.components.PillNavBar
 import com.gitaapp.ui.components.PillNavItem
 import com.gitaapp.ui.components.PillNavState
@@ -42,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import com.gitaapp.data.model.AppLanguage
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import java.util.Locale
 import com.gitaapp.ui.theme.GitaAppTheme
@@ -50,7 +54,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class GitaActivity : ComponentActivity() {
+
+    /** The verse to show, like "2.47", when a widget or the daily reminder opened the app. */
+    private val verseToOpen = MutableStateFlow<String?>(null)
 
     @Inject lateinit var preferencesManager: PreferencesManager
 
@@ -59,6 +66,7 @@ class MainActivity : ComponentActivity() {
         var isReady = false
         installSplashScreen().setKeepOnScreenCondition { !isReady }
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) verseToOpen.value = intent.getStringExtra(EXTRA_VERSE)
         enableEdgeToEdge()
         setContent {
             val settings by remember { combine(preferencesManager.readingPreferences, preferencesManager.appTheme, ::Pair) }
@@ -85,16 +93,35 @@ class MainActivity : ComponentActivity() {
                 }
                 
                 // Sheets and dialogs are windows of their own and take their language from the activity itself.
-                LaunchedEffect(localizedContext) { this@MainActivity.useLanguage(prefs.language.code) }
+                LaunchedEffect(localizedContext) { this@GitaActivity.useLanguage(prefs.language.code) }
 
                 CompositionLocalProvider(
                     LocalContext provides localizedContext,
                     LocalConfiguration provides localizedContext.resources.configuration
                 ) {
-                    GitaApp()
+                    GitaApp(verseToOpen)
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) AppLogo.applyChoice(applicationContext)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_VERSE)?.let { verseToOpen.value = it }
+    }
+
+    companion object {
+        private const val EXTRA_VERSE = "verse"
+
+        /** Opens the app, or brings it back, at the verse called [ref]. */
+        fun intent(context: Context, ref: String?): Intent = Intent(context, GitaActivity::class.java)
+            .putExtra(EXTRA_VERSE, ref)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }
 
@@ -110,8 +137,14 @@ private val Tabs = listOf(Screen.Home, Screen.Search, Screen.Bookmarks, Screen.P
 private val DarkTopRoutes = listOf(Screen.Chapter.route, Screen.Verse.route, Screen.Recite.route)
 
 @Composable
-private fun GitaApp() {
+private fun GitaApp(verseToOpen: MutableStateFlow<String?>) {
     val navController = rememberNavController()
+    val verse by verseToOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(verse) {
+        val (c, v) = verse?.split('.')?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 2 } ?: return@LaunchedEffect
+        verseToOpen.value = null
+        navController.navigate(Screen.Verse.createRoute(c, v)) { popUpTo(Screen.Verse.route) { inclusive = true } }
+    }
     val backEntry     by navController.currentBackStackEntryAsState()
     val currentRoute  = backEntry?.destination?.route
     val pillState     = remember { PillNavState() }

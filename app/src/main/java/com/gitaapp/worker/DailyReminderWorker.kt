@@ -5,7 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -15,7 +14,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.gitaapp.MainActivity
+import com.gitaapp.GitaActivity
 import com.gitaapp.R
 import com.gitaapp.core.repository.GitaRepository
 import com.gitaapp.data.model.cleanTranslation
@@ -52,7 +51,7 @@ class DailyReminderWorker @AssistedInject constructor(
         )
         val open = PendingIntent.getActivity(
             app, 0,
-            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            GitaActivity.intent(app, verse.id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         NotificationManagerCompat.from(app).notify(

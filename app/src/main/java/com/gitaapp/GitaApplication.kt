@@ -50,31 +50,16 @@ class GitaApplication : Application(), Configuration.Provider {
         super.onCreate()
         scheduleDatabaseSeed()
         applyNotificationPreferences()
-        refreshWidget(force = false)
-        syncLifeWidget()
+        keepWidgetsUpToDate()
     }
 
-    fun syncLifeWidget() {
+    /** Draws the widgets when the app starts and again after every change of language, theme, look or profile. */
+    private fun keepWidgetsUpToDate() {
         appScope.launch {
-            val profile = preferencesManager.userProfile.first()
-            val prefs = preferencesManager.readingPreferences.first()
-            val manager = GlanceAppWidgetManager(this@GitaApplication)
-            val ids = manager.getGlanceIds(LifeIndicatorWidget::class.java)
-            if (ids.isEmpty()) return@launch
-
-            ids.forEach { id ->
-                updateAppWidgetState(this@GitaApplication, PreferencesGlanceStateDefinition, id) { p ->
-                    p.toMutablePreferences().apply {
-                        this[LifeIndicatorWidget.PROFILE_NAME] = profile.name
-                        this[LifeIndicatorWidget.PROFILE_DOB_DAY] = profile.dobDay
-                        this[LifeIndicatorWidget.PROFILE_DOB_MONTH] = profile.dobMonth
-                        this[LifeIndicatorWidget.PROFILE_DOB_YEAR] = profile.dobYear
-                        this[LifeIndicatorWidget.LANGUAGE] = prefs.language.name
-                        this[LifeIndicatorWidget.LIFE_MAX_YEARS] = prefs.lifeIndicatorMaxYears
-                    }
-                }
+            preferencesManager.widgetSettings.collect {
+                refreshWidget()
+                LifeIndicatorWidget().updateAll(this@GitaApplication)
             }
-            LifeIndicatorWidget().updateAll(this@GitaApplication)
         }
     }
 
@@ -102,7 +87,6 @@ class GitaApplication : Application(), Configuration.Provider {
 
     fun refreshWidget(force: Boolean = false) {
         appScope.launch {
-            val prefs = preferencesManager.readingPreferences.first()
             val today = java.util.Calendar.getInstance().let {
                 it.set(java.util.Calendar.HOUR_OF_DAY, 0)
                 it.set(java.util.Calendar.MINUTE, 0)
@@ -118,17 +102,13 @@ class GitaApplication : Application(), Configuration.Provider {
 
                 if (savedVerseId != null && lastUpdate == today) {
                     val verse = repository.observeVerse(savedVerseId).first()
-                    val chapter = verse?.let { repository.observeChapter(it.chapterNumber).first() }
-                    
                     if (verse != null) {
                         VerseOfDayWidgetUpdater.update(
                             context       = this@GitaApplication,
                             verseRef      = verse.id,
-                            chapterName   = chapter?.nameTransliterated ?: "Chapter ${verse.chapterNumber}",
                             sanskrit      = verse.sanskritText,
                             translationEn = verse.translation,
                             translationHi = verse.translationHi,
-                            language      = prefs.language.name,
                             isBookmarked  = verse.isBookmarked,
                             updateDay     = today
                         )
@@ -138,19 +118,15 @@ class GitaApplication : Application(), Configuration.Provider {
             }
 
             val verse = repository.getRandomVerse() ?: return@launch
-            val chapter = repository.observeChapter(verse.chapterNumber).first()
-            
             // Save to preferences so Home Screen and Widget stay in sync
             preferencesManager.setVerseOfTheDay(verse.id, today)
             
             VerseOfDayWidgetUpdater.update(
                 context       = this@GitaApplication,
                 verseRef      = verse.id,
-                chapterName   = chapter?.nameTransliterated ?: "Chapter ${verse.chapterNumber}",
                 sanskrit      = verse.sanskritText,
                 translationEn = verse.translation,
                 translationHi = verse.translationHi,
-                language      = prefs.language.name,
                 isBookmarked  = verse.isBookmarked,
                 updateDay     = today
             )

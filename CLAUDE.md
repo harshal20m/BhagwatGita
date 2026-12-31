@@ -31,8 +31,22 @@ for the animated pill navigation bar. Keep these together:
   the streak and never moves the reading progress. The screen stays on.
 - **Pill bar**: `ui/components/PillNavBar.kt`. It floats, so a main tab ends its scrolling content with `pillNavSpace()`.
 
+- **Logos and widget looks**: the owner liked every proposal, so people choose: 4 logos, 3 looks for the verse widget, 3 for
+  the life widget (Profile > Home screen, `ui/screens/profile/LooksCard.kt`). Start: Feather, Sunrise, Sun path.
+
 Baloo 2 is for titles, shlokas and buttons, Noto Sans for longer text, Noto Serif italic only for transliteration.
-Chapter and Verse have a dark top in every theme; `GitaApp` in `MainActivity.kt` sets the status bar icons to match.
+Chapter and Verse have a dark top in every theme; `GitaApp` in `GitaActivity.kt` sets the status bar icons to match.
+
+## Logos and widgets
+
+- Every logo is an `activity-alias` of `GitaActivity`, see `ui/components/AppLogo.kt`. The first one must keep the name
+  `.MainActivity`: it's the entry of all versions so far, and with another name the icon leaves people's home screens.
+- Android closes an app when the alias it was opened with is switched off. So the switch waits for `onStop`.
+- `widget/WidgetArt.kt` draws the widgets as one picture; Glance only adds the buttons. Text there shrinks before it is cut.
+  Look at every look with long verses (11.26, 11.15), small sizes, night and `font_scale 1.5` after a change.
+- `GitaApplication` redraws the widgets whenever `widgetSettings` in DataStore changes. The names of the enums in
+  `data/model/Looks.kt` are stored there, so don't rename them.
+- `drawable*-nodpi/widget_preview_*.webp` are what the phone's widget list shows: the two starting looks, in both languages.
 
 ## Data
 
@@ -49,7 +63,7 @@ Chapter and Verse have a dark top in every theme; `GitaApp` in `MainActivity.kt`
 ## Conventions
 
 - Every text goes into `values/strings.xml` and `values-hi/strings.xml`. Hindi is the default language.
-- Sheets and dialogs take their language from the activity, not from `LocalContext`; `useLanguage` in `MainActivity.kt` sets it.
+- Sheets and dialogs take their language from the activity, not from `LocalContext`; `useLanguage` in `GitaActivity.kt` sets it.
 - Bookmarks and progress belong to the user. `core/di/AppModules.kt` still has `fallbackToDestructiveMigration()`, which
   would erase them: before raising the database version, write a real migration and remove that line.
 - Releases: `docs/RELEASING.md`. The owner signs with the key of 2.3.0, never the older one of 2.2.0 (`tools/sign-release.cmd`); Claude never handles the password.

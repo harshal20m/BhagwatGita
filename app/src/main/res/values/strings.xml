@@ -141,7 +141,7 @@
     <string name="widget_description">Shows the Verse of the Day from the Bhagavad Gita</string>
     <string name="widget_tap_hint">Tap to read →</string>
     <string name="widget_header">Verse of the Day</string>
-    <string name="life_widget_description">Visualization of your 90-year life progress</string>
+    <string name="life_widget_description">Shows how far along life\'s journey you are</string>
 
     <!-- Redesigned layout -->
     <string name="home_greeting">Namaste 🙏</string>
@@ -190,7 +190,7 @@
         <item quantity="one">%1$d day in a row</item>
         <item quantity="other">%1$d days in a row</item>
     </plurals>
-    <string name="life_widget_label">Life Indicator (90 Years)</string>
+    <string name="life_widget_label">Life journey</string>
     <!-- Recite -->
     <string name="recite_title">Recite shlokas</string>
     <string name="recite_desc">Only the shlokas, on pages that turn like a book</string>
@@ -199,4 +199,32 @@
     <string name="recite_choose_chapter">Choose a chapter</string>
     <string name="recite_transliteration">Also show in English letters</string>
     <string name="app_sources">Hindi explanations: “Bhagavad Gita with life lessons” by anuragkumar1212, Kaggle, Apache 2.0, corrected</string>
-</resources>
+
+    <!-- Logo and widget looks -->
+    <string name="widget_read">Read meaning →</string>
+    <string name="widget_new_verse">New verse</string>
+    <string name="life_widget_title">Life journey</string>
+    <string name="life_widget_age">%1$d years %2$d months</string>
+    <string name="life_widget_share">%2$d%% of %1$d years</string>
+    <string name="life_widget_birth">Birth</string>
+    <string name="life_widget_year">This year</string>
+    <string name="life_widget_month">This month</string>
+    <string name="life_widget_no_date">Add your date of birth in the app</string>
+    <string name="section_home_screen">Home screen</string>
+    <string name="setting_logo">App logo</string>
+    <string name="setting_logo_desc">The new logo appears when you leave the app. If the icon leaves your home screen, drag it there again from the app list.</string>
+    <string name="logo_feather">Feather</string>
+    <string name="logo_chariot">Chariot</string>
+    <string name="logo_wheel">Wheel</string>
+    <string name="logo_krishna">Krishna</string>
+    <string name="setting_verse_widget">Verse widget</string>
+    <string name="setting_life_widget">Life widget</string>
+    <string name="look_sunrise">Sunrise</string>
+    <string name="look_book">Book page</string>
+    <string name="look_feather">Feather tile</string>
+    <string name="look_sun_path">Sun path</string>
+    <string name="look_chariot_road">Chariot road</string>
+    <string name="look_time_wheel">Time wheel</string>
+    <string name="widget_add">Add to home screen</string>
+    <string name="widget_sample_translation">Your right is to work only, but never with its fruits.</string>
+</resources>

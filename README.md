@@ -1,82 +1,87 @@
-# 🕉 GitaApp
+<p align="center"><img src="metadata/screenshots/logo.png" width="120" alt="Bhagavad Gita app logo: a peacock feather and a flute"></p>
 
-A modern, soulful, and feature-rich Bhagavad Gita application built with **Jetpack Compose**. Experience the divine wisdom of the Gita with a personalized touch, featuring Vedic insights and a unique life-progress visualization.
+# Bhagavad Gita · भगवद गीता
 
----
+All 701 verses of the Bhagavad Gita in **Hindi and English**, on your phone and fully offline. Read verse by verse with word meanings and explanations, or recite only the shlokas from a book that turns its pages.
 
-## ✨ Features
-
-### 📖 Immersive Reading Experience
-- **Bilingual Support**: Toggle seamlessly between **Hindi** and **English**.
-- **Deep Insights**: Access Word Meanings, Transliteration, and detailed Commentaries for every verse.
-- **Customizable UI**: Adjust font sizes and switch between Light, Dark, and System themes.
-- **Focus Mode**: Minimize distractions for a meditative reading experience.
-- **Auto-Next**: Hands-free reading with adjustable transition intervals.
-
-### 🧘 Personalized Vedic Profile
-- **Life Indicator**: A unique visualization of your life's journey (Days, Months, and Years) with milestone markers (25, 50, 75, 100 years).
-- **Vedic & Nam Rashi**: Automatically calculate your Rashi based on birth details or set it manually.
-- **Daily Reminders**: Stay consistent with customizable daily notification reminders.
-
-### 📱 Modern Android Integration
-- **Material 3**: Built with the latest Material Design components for a beautiful, responsive look.
-- **Home Screen Widgets**: Get daily verses directly on your home screen using **Jetpack Glance**.
-- **Offline First**: All data is stored locally for instant access anytime, anywhere.
-
----
-
-## 🛠 Tech Stack
-
-- **UI**: [Jetpack Compose](https://developer.android.com/jetpack/compose) (100%)
-- **Architecture**: MVVM with Clean Architecture principles.
-- **Dependency Injection**: [Hilt](https://developer.android.com/training/dependency-injection/hilt-android)
-- **Database**: [Room](https://developer.android.com/training/data-storage/room)
-- **Preferences**: [DataStore](https://developer.android.com/topic/libraries/architecture/datastore)
-- **Asynchronous Flow**: Kotlin Coroutines & Flow
-- **Widgets**: [Jetpack Glance](https://developer.android.com/jetpack/last-guide/glance)
-- **Navigation**: Compose Navigation
+**[⬇ Download the latest APK](https://github.com/harshal20m/BhagwatGita/releases/latest)** · Android 8.0 or newer · free, no account
 
 ---
 
 ## 📸 Screenshots
 
-| Home Screen | Reading View | Profile & Life | Theme Options |
+| Home | Your journey | Chapter | Verse |
 | :---: | :---: | :---: | :---: |
-| ![Home](metadata/screenshots/home.png) | ![Verse](metadata/screenshots/verse.png) | ![Profile](metadata/screenshots/profile.png) | ![Theme](metadata/screenshots/theme.png) |
+| ![Home](metadata/screenshots/home.png) | ![Chapters as stops on a path](metadata/screenshots/path.png) | ![Chapter](metadata/screenshots/chapter.png) | ![Verse](metadata/screenshots/verse.png) |
 
-| Chapters List | Search Function | Bookmarks | Chapter Detail |
+| Recite mode | Bookmarks | Logos and widgets | Night, Krishna theme |
 | :---: | :---: | :---: | :---: |
-| ![Chapters](metadata/screenshots/chapter.png) | ![Search](metadata/screenshots/search.png) | ![Bookmarks](metadata/screenshots/bookmarks.png) | ![Chapter Detail](metadata/screenshots/chapter_verse_only.png) |
+| ![Recite mode](metadata/screenshots/recite.png) | ![Bookmarks](metadata/screenshots/bookmarks.png) | ![Choosing a logo and widgets](metadata/screenshots/looks.png) | ![Home at night in English](metadata/screenshots/night.png) |
+
+### Six widgets for the home screen
+
+![Three verse widgets and three life widgets](metadata/screenshots/widgets.png)
+
+### Four logos to choose from
+
+<p align="center"><img src="metadata/screenshots/logos.png" width="540" alt="Feather, chariot, wheel and Krishna logos"></p>
 
 ---
 
-## 🚀 Getting Started
+## ✨ Features
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/yourusername/GitaApp.git
-   ```
-2. **Open in Android Studio**:
-   Ensure you have the latest version of Android Studio (Koala or newer recommended).
-3. **Build & Run**:
-   Sync Gradle and run the `:app` module on your device or emulator.
+### 📖 Reading
+- **Everything in Hindi and English**: translation, word meanings, explanations and chapter summaries
+- **Recite mode (श्लोक पाठ)**: only the shlokas, on paper pages that turn like a book, with the traditional opening and closing lines
+- **Your journey**: the 18 chapters are stops on a path, and the app remembers where you are
+- **Reading streak** and a **daily reminder** to keep going
+- Bookmarks, search in all verses, adjustable text size, focus mode and automatic next verse
+
+### 🎨 Make it yours
+- **6 colour themes**, each with its own painted landscape; the sky follows the time of day
+- Light and dark mode
+- **4 app logos**: feather, chariot, wheel or Krishna
+
+### 📱 Widgets
+- **Verse of the day** in three looks: sunrise, book page or feather tile. Tap it to open the verse, save it with the heart, or get a new one
+- **Life journey** in three looks: the path of the sun, the chariot's road or the wheel of time
+
+Choose logo and widgets in the app under **Profile → Home screen**.
+
+### 🧘 Profile
+- **Life indicator**: your days, months and years as dots
+- **Rashi** from your birth details or your name
+
+Everything stays on your phone.
 
 ---
+
+## 🛠 Tech stack
+
+- **Kotlin** and [Jetpack Compose](https://developer.android.com/jetpack/compose), with scenes, logos and widgets drawn in code
+- [Hilt](https://developer.android.com/training/dependency-injection/hilt-android), [Room](https://developer.android.com/training/data-storage/room), [DataStore](https://developer.android.com/topic/libraries/architecture/datastore), [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager), Coroutines and Flow
+- [Jetpack Glance](https://developer.android.com/develop/ui/compose/glance) for the widgets
+
+## 🚀 Build it yourself
+
+You need a recent Android Studio and a **JDK 17** (Gradle looks for it, see `gradle/gradle-daemon-jvm.properties`).
+
+```bash
+git clone https://github.com/harshal20m/BhagwatGita.git
+cd BhagwatGita
+./gradlew :app:assembleDebug
+```
+
+Or open the folder in Android Studio and run the `app` module.
 
 ## 🤝 Contributing
 
-Contributions are welcome! If you find any bugs or have feature suggestions, please open an issue or submit a pull request.
-
----
+Found a mistake in a verse, or have an idea? Please open an issue or a pull request.
 
 ## 📜 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
+The app is licensed under the MIT License. The Hindi explanations are based on "Bhagavad Gita with life lessons" (Apache 2.0), see [`app/licenses/hindi-content.md`](app/licenses/hindi-content.md). The font Baloo 2 is under the [SIL Open Font License](app/licenses/Baloo2-OFL.txt).
 
 ## 🙏 Acknowledgments
 
-- Inspired by the timeless wisdom of the **Bhagavad Gita**.
-- Icons by Google Material Icons.
-- Built with ❤️ for seekers of truth.
+Inspired by the timeless wisdom of the **Bhagavad Gita**. Built with ❤️ for seekers of truth.

@@ -11,6 +11,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
@@ -59,6 +61,8 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
         val READING_DAYS           = stringSetPreferencesKey("reading_days")
         val RECITE_PLACE           = stringPreferencesKey("recite_place")
         val RECITE_TRANSLITERATION = booleanPreferencesKey("recite_transliteration")
+        val VERSE_WIDGET_LOOK      = stringPreferencesKey("verse_widget_look")
+        val LIFE_WIDGET_LOOK       = stringPreferencesKey("life_widget_look")
         val VOTD_VERSE_ID          = stringPreferencesKey("votd_verse_id")
         val VOTD_LAST_UPDATE_DAY   = longPreferencesKey("votd_last_update_day")
     }
@@ -102,6 +106,18 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
         )
     }
 
+    /** Changes whenever a widget has to be drawn again; GitaApplication watches it. */
+    val widgetSettings: Flow<WidgetSettings> = combine(dataStore.data, readingPreferences, appTheme, userProfile) { p, prefs, theme, profile ->
+        WidgetSettings(
+            verseLook = safeEnum(p[Keys.VERSE_WIDGET_LOOK], VerseWidgetLook.SUNRISE),
+            lifeLook  = safeEnum(p[Keys.LIFE_WIDGET_LOOK], LifeWidgetLook.SUN_PATH),
+            theme     = theme,
+            language  = prefs.language,
+            profile   = profile,
+            maxYears  = prefs.lifeIndicatorMaxYears
+        )
+    }.distinctUntilChanged()
+
     val searchHistory: Flow<List<String>> = dataStore.data.map { p ->
         (p[Keys.SEARCH_HISTORY] ?: "").split("|").filter { it.isNotBlank() }.take(10)
     }
@@ -142,27 +158,15 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
     suspend fun setShowCommentary(v: Boolean)        { dataStore.edit { it[Keys.SHOW_COMMENTARY] = v } }
     suspend fun setThemeMode(v: ThemeMode)           { dataStore.edit { it[Keys.THEME_MODE] = v.name } }
     suspend fun setAppTheme(v: AppTheme)             { dataStore.edit { it[Keys.APP_THEME] = v.name } }
-    @Inject @ApplicationContext lateinit var context: Context
-
-    suspend fun setLanguage(v: AppLanguage) {
-        dataStore.edit { it[Keys.LANGUAGE] = v.name }
-        // Update widget language preference
-        try {
-            com.gitaapp.widget.VerseOfDayWidgetUpdater.updateLanguage(context, v.name)
-            (context.applicationContext as? com.gitaapp.GitaApplication)?.syncLifeWidget()
-        } catch (e: Exception) { }
-    }
+    suspend fun setLanguage(v: AppLanguage)          { dataStore.edit { it[Keys.LANGUAGE] = v.name } }
+    suspend fun setVerseWidgetLook(v: VerseWidgetLook) { dataStore.edit { it[Keys.VERSE_WIDGET_LOOK] = v.name } }
+    suspend fun setLifeWidgetLook(v: LifeWidgetLook) { dataStore.edit { it[Keys.LIFE_WIDGET_LOOK] = v.name } }
     suspend fun setFocusMode(v: Boolean)             { dataStore.edit { it[Keys.FOCUS_MODE] = v } }
     suspend fun setDailyReminder(v: Boolean)         { dataStore.edit { it[Keys.DAILY_REMINDER] = v } }
     suspend fun setReminderTime(h: Int, m: Int)      { dataStore.edit { it[Keys.REMINDER_HOUR] = h; it[Keys.REMINDER_MINUTE] = m } }
     suspend fun setAutoNext(v: Boolean)              { dataStore.edit { it[Keys.AUTO_NEXT_ENABLED] = v } }
     suspend fun setAutoNextInterval(seconds: Int)    { dataStore.edit { it[Keys.AUTO_NEXT_INTERVAL] = seconds } }
-    suspend fun setShowLifeIndicator(v: Boolean)     { 
-        dataStore.edit { it[Keys.SHOW_LIFE_INDICATOR] = v }
-        try {
-            (context.applicationContext as? com.gitaapp.GitaApplication)?.syncLifeWidget()
-        } catch (e: Exception) {}
-    }
+    suspend fun setShowLifeIndicator(v: Boolean)     { dataStore.edit { it[Keys.SHOW_LIFE_INDICATOR] = v } }
 
     suspend fun setLifeMaxYears(v: Int) { dataStore.edit { it[Keys.LIFE_MAX_YEARS] = v } }
     suspend fun setShowLifeDays(v: Boolean) { dataStore.edit { it[Keys.SHOW_LIFE_DAYS] = v } }
@@ -179,9 +183,6 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
             it[Keys.PROFILE_BIRTH_MINUTE] = minute
             it[Keys.PROFILE_IS_SETUP]     = true
         }
-        try {
-            (context.applicationContext as? com.gitaapp.GitaApplication)?.syncLifeWidget()
-        } catch (e: Exception) {}
     }
 
     suspend fun addSearchHistory(query: String) {
@@ -206,9 +207,6 @@ class PreferencesManager @Inject constructor(private val dataStore: DataStore<Pr
             if (index == null) p.remove(Keys.PROFILE_MANUAL_RASHI)
             else p[Keys.PROFILE_MANUAL_RASHI] = index
         }
-        try {
-            (context.applicationContext as? com.gitaapp.GitaApplication)?.syncLifeWidget()
-        } catch (e: Exception) {}
     }
 
     private inline fun <reified T : Enum<T>> safeEnum(name: String?, default: T): T =

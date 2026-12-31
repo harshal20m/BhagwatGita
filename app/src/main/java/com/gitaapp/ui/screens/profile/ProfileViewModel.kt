@@ -19,7 +19,8 @@ import javax.inject.Inject
 data class ProfileUiState(
     val profile: UserProfile = UserProfile(),
     val prefs: ReadingPreferences = ReadingPreferences(),
-    val theme: AppTheme = AppTheme.SAFFRON
+    val theme: AppTheme = AppTheme.SAFFRON,
+    val widgets: WidgetSettings = WidgetSettings()
 )
 
 @HiltViewModel
@@ -30,8 +31,8 @@ class ProfileViewModel @Inject constructor(
 
     /** Null until saved settings have loaded, so defaults never flash on screen. */
     val uiState: StateFlow<ProfileUiState?> = combine(
-        preferences.userProfile, preferences.readingPreferences, preferences.appTheme
-    ) { profile, prefs, theme -> ProfileUiState(profile, prefs, theme) }
+        preferences.userProfile, preferences.readingPreferences, preferences.appTheme, preferences.widgetSettings
+    ) { profile, prefs, theme, widgets -> ProfileUiState(profile, prefs, theme, widgets) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Runs one or more [PreferencesManager] setters. */

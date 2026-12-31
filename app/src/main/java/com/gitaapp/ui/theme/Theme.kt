@@ -210,7 +210,7 @@ fun GitaAppTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            // The status bar icons depend on the screen, see GitaApp in MainActivity.
+            // The status bar icons depend on the screen, see GitaApp in GitaActivity.
             WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !darkTheme
         }
     }

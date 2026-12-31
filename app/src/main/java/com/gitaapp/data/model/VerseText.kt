@@ -13,9 +13,18 @@ private val AFTER_WORDS = Regex("""\(?Thus (in|ends)\b.*|Swami Sivananda did not
 private val SPACES = Regex("""[\s\u00A0]+""")
 private val WORD_PAIR = Regex("""([\u0900-\u097F][\u0900-\u097F\s\u200C\u200D'()-]*?)[\s,]+([^\u0900-\u097F]*[A-Za-z][^\u0900-\u097F]*)""")
 
-/** Translation without the leading verse number or stray line breaks. */
+private val HINDI_SENTENCE = Regex("""[^।]*[\u0900-\u0963][^।]*""")
+private val HINDI_QUESTION = Regex(
+    """(?<![\u0900-\u097F])(क्या|कैस[ेाी]|क्यों|कौन|किस|किस(को|का|के|की|से|ने|े)|किन|कहाँ|कहां|कब|कितन[ेाी])(?![\u0900-\u097F])"""
+)
+
+/**
+ * Translation without the leading verse number or stray line breaks. In Hindi sentences that ask nothing,
+ * a "?" is a broken comma.
+ */
 fun cleanTranslation(text: String): String =
     text.replaceFirst(VERSE_PREFIX, "").replace('৷', '।').replace(SPACES, " ").trim()
+        .replace(HINDI_SENTENCE) { if (HINDI_QUESTION.containsMatchIn(it.value)) it.value else it.value.replace('?', ',') }
 
 /** Notes on other readings, such as "(or लोव्यनु)". */
 private val VARIANT_NOTE = Regex("""\s*\((or|var)[^)]*\)""")

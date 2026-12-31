@@ -140,7 +140,7 @@
     <!-- Widget -->
     <string name="widget_description">भगवद गीता से आज का श्लोक दिखाता है</string>
     <string name="widget_tap_hint">पढ़ने के लिए क्लिक करें →</string>
-    <string name="life_widget_description">आपकी जीवन यात्रा को बिंदुओं में दिखाता है</string>
+    <string name="life_widget_description">दिखाता है कि आप जीवन यात्रा में कहाँ हैं</string>
     <string name="widget_header">आज का श्लोक</string>
 
     <!-- Redesigned layout -->
@@ -190,7 +190,7 @@
         <item quantity="one">लगातार %1$d दिन</item>
         <item quantity="other">लगातार %1$d दिन</item>
     </plurals>
-    <string name="life_widget_label">जीवन सूचक (90 वर्ष)</string>
+    <string name="life_widget_label">जीवन सूचक</string>
     <!-- Recite -->
     <string name="recite_title">श्लोक पाठ</string>
     <string name="recite_desc">केवल श्लोक, पुस्तक की तरह पलटने वाले पन्नों पर</string>
@@ -199,4 +199,32 @@
     <string name="recite_choose_chapter">अध्याय चुनें</string>
     <string name="recite_transliteration">अंग्रेज़ी अक्षरों में भी दिखाएं</string>
     <string name="app_sources">हिन्दी भावार्थ: “Bhagavad Gita with life lessons”, anuragkumar1212, Kaggle, Apache 2.0 (संशोधित)</string>
+
+    <!-- Logo and widget looks -->
+    <string name="widget_read">अर्थ पढ़ें →</string>
+    <string name="widget_new_verse">नया श्लोक</string>
+    <string name="life_widget_title">जीवन सूचक</string>
+    <string name="life_widget_age">%1$d वर्ष %2$d महीने</string>
+    <string name="life_widget_share">%1$d वर्ष में से %2$d%%</string>
+    <string name="life_widget_birth">जन्म</string>
+    <string name="life_widget_year">यह वर्ष</string>
+    <string name="life_widget_month">यह महीना</string>
+    <string name="life_widget_no_date">ऐप में अपनी जन्मतिथि जोड़ें</string>
+    <string name="section_home_screen">होम स्क्रीन</string>
+    <string name="setting_logo">ऐप का लोगो</string>
+    <string name="setting_logo_desc">नया लोगो ऐप से बाहर आने पर दिखता है। अगर आइकन होम स्क्रीन से हट जाए, तो उसे ऐप सूची से फिर वहाँ खींच लाएँ।</string>
+    <string name="logo_feather">मोरपंख</string>
+    <string name="logo_chariot">रथ</string>
+    <string name="logo_wheel">चक्र</string>
+    <string name="logo_krishna">कृष्ण</string>
+    <string name="setting_verse_widget">श्लोक विजेट</string>
+    <string name="setting_life_widget">जीवन विजेट</string>
+    <string name="look_sunrise">सूर्योदय</string>
+    <string name="look_book">पुस्तक का पन्ना</string>
+    <string name="look_feather">मोरपंख</string>
+    <string name="look_sun_path">सूर्य पथ</string>
+    <string name="look_chariot_road">रथ यात्रा</string>
+    <string name="look_time_wheel">समय चक्र</string>
+    <string name="widget_add">होम स्क्रीन पर लगाएँ</string>
+    <string name="widget_sample_translation">कर्म करने मात्र में तुम्हारा अधिकार है, फल में कभी नहीं।</string>
 </resources>

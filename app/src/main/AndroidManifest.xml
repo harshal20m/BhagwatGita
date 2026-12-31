@@ -22,7 +22,6 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.GitaApp.Starting"
         android:enableOnBackInvokedCallback="true"
@@ -30,16 +29,57 @@
 
         <!-- ── Main Activity ─────────────────────────────────────────── -->
         <activity
-            android:name=".MainActivity"
+            android:name=".GitaActivity"
             android:exported="true"
             android:windowSoftInputMode="adjustResize"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.GitaApp.Starting">
+            android:theme="@style/Theme.GitaApp.Starting" />
+
+        <!-- ── The logos to choose from, see AppLogo.kt. Exactly one is switched on. ── -->
+        <activity-alias
+            android:name=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:targetActivity=".GitaActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoChariot"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_logo_chariot"
+            android:targetActivity=".GitaActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoWheel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_logo_wheel"
+            android:targetActivity=".GitaActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoKrishna"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_logo_krishna"
+            android:targetActivity=".GitaActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- ── Verse of the Day Widget ───────────────────────────────── -->
         <receiver

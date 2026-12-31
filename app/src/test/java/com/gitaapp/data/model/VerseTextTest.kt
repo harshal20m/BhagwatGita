@@ -18,6 +18,14 @@ class VerseTextTest {
         assertEquals("अर्जुन ने कहा", cleanTranslation("।।1.28 1.29।।अर्जुन ने कहा"))
     }
 
+    @Test fun hindiQuestionMarksThatAskNothingAreCommas() {
+        assertEquals("कर्म में तुम्हारा अधिकार है, फल में कभी नहीं।", cleanTranslation("कर्म में तुम्हारा अधिकार है? फल में कभी नहीं।"))
+        assertEquals("दुःख क्या होगा ? जिस समय, हे कौन्तेय।", cleanTranslation("दुःख क्या होगा ? जिस समय, हे कौन्तेय।"))
+        assertEquals("कर्म क्या है? इसलिये, उठो।", cleanTranslation("कर्म क्या है? इसलिये, उठो।"))
+        assertEquals("जिस समय, हे कौन्तेय, तुम।", cleanTranslation("जिस समय? हे कौन्तेय? तुम।"))
+        assertEquals("What did they do, O Sanjaya?", cleanTranslation("1.1 What did they do, O Sanjaya?"))
+    }
+
     @Test fun sanskritLosesItsTrailingNumber() {
         assertEquals("क ।\nख ॥", cleanSanskrit("क |\nख ||२-१४||"))
     }

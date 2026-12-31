@@ -79,6 +79,11 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
             }
         }
 
+        item { SectionTitle(stringResource(R.string.section_home_screen)) }
+        item {
+            LooksCard(state.widgets, { viewModel.update { setVerseWidgetLook(it) } }, { viewModel.update { setLifeWidgetLook(it) } })
+        }
+
         item { SectionTitle(stringResource(R.string.section_reading)) }
         item {
             SettingsCard {
@@ -132,12 +137,12 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = GitaCard {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) = GitaCard {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
 @Composable
-private fun SettingLabel(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
+internal fun SettingLabel(text: String) = Text(text, style = MaterialTheme.typography.titleSmall)
 
 @Composable
 private fun LifeChip(label: Int, selected: Boolean, onChange: (Boolean) -> Unit) =

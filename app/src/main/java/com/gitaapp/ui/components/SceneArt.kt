@@ -43,7 +43,7 @@ import kotlin.math.sin
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
 /** Krishna driving Arjuna's chariot, drawn on a 186 x 100 grid with the ground at y = 100. */
-private object Chariot {
+internal object Chariot {
     const val WIDTH = 186f
     const val HEIGHT = 100f
     val wheel = Offset(58f, 84f)
@@ -67,7 +67,7 @@ private object Chariot {
     val feather = path("M95 38C97 33 101 32 103 34C102 38 99 40 95 40Z")
 }
 
-private fun DrawScope.drawChariot(x: Float, ground: Float, scale: Float, wheelAngle: Float, body: Color, hub: Color) {
+internal fun DrawScope.drawChariot(x: Float, ground: Float, scale: Float, wheelAngle: Float, body: Color, hub: Color) {
     withTransform({
         translate(x, ground - Chariot.HEIGHT * scale)
         scale(scale, scale, Offset.Zero)
@@ -89,7 +89,7 @@ private fun DrawScope.drawChariot(x: Float, ground: Float, scale: Float, wheelAn
 }
 
 /** A rolling ridge that fills everything below it. [y] is its left height as a share of the canvas. */
-private fun DrawScope.ridge(y: Float, wave: Float): Path = Path().apply {
+internal fun DrawScope.ridge(y: Float, wave: Float): Path = Path().apply {
     val w = size.width; val h = size.height; val top = h * y; val d = w * wave
     moveTo(0f, top)
     cubicTo(w * 0.22f, top - d, w * 0.38f, top - d * 0.6f, w * 0.52f, top)
@@ -127,13 +127,15 @@ fun SceneArt(modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.drawSky(scene: Scene) {
+/** Sun, or moon and stars. No star is drawn where [covered] says that something is written. */
+internal fun DrawScope.drawSky(scene: Scene, covered: (Offset) -> Boolean = { false }) {
     val w = size.width; val h = size.height
     val center = Offset(w * 0.82f, h * 0.5f); val r = w * 0.105f
     if (scene.isNight) {
         listOf(0.08f to 0.10f, 0.2f to 0.3f, 0.36f to 0.12f, 0.47f to 0.36f, 0.6f to 0.09f, 0.7f to 0.24f,
             0.9f to 0.13f, 0.95f to 0.34f, 0.07f to 0.45f, 0.55f to 0.5f).forEachIndexed { i, (x, y) ->
-            drawCircle(scene.orb.copy(alpha = 0.45f + 0.18f * (i % 3)), w * (0.0028f + 0.0016f * (i % 3)), Offset(w * x, h * y))
+            val at = Offset(w * x, h * y)
+            if (!covered(at)) drawCircle(scene.orb.copy(alpha = 0.45f + 0.18f * (i % 3)), w * (0.0028f + 0.0016f * (i % 3)), at)
         }
         val moon = Path().apply { addOval(Rect(center, r)) }
         val bite = Path().apply { addOval(Rect(center + Offset(r * 0.5f, -r * 0.25f), r * 0.9f)) }
